@@ -5,6 +5,7 @@
 // Every setting the app reads is on the Settings page, in groups, with when a change applies: at once,
 // to pages loaded from then on, or after a restart.
 #include "pages.h"
+#include "i18n.h"
 
 #include "../common/wisp.h"
 
@@ -41,6 +42,7 @@
 
 namespace wisp::pages {
 namespace {
+using i18n::tr;
 
 Host H;
 std::string g_token;   // (init: the actions' token, new at each start)
@@ -159,8 +161,8 @@ std::string page_html(const char *page, const std::string &title, const std::str
         {"settings", "Settings"}, {"history", "History"}, {"bookmarks", "Bookmarks"}, {"cookies", "Cookies"}, {"about", "About"}};
     std::string nav;
     for (const auto &item : NAV)
-        nav += std::string("<a class=\"tab") + (strcmp(item[0], page) == 0 ? " on" : "") + "\" href=\"orbisweb://" + item[0] + "\">" + item[1] + "</a>";
-    std::string html = R"HTML(<!doctype html><html lang="en"><head><meta charset="utf-8"><title>)HTML" + esc(title) + R"HTML(</title>
+        nav += std::string("<a class=\"tab") + (strcmp(item[0], page) == 0 ? " on" : "") + "\" href=\"orbisweb://" + item[0] + "\">" + esc(tr(item[1])) + "</a>";
+    std::string html = std::string("<!doctype html><html lang=\"") + (i18n::portuguese() ? "pt-BR" : "en") + "\"><head><meta charset=\"utf-8\"><title>" + esc(tr(title.c_str())) + R"HTML(</title>
 <style>
 :root { color-scheme: dark; }
 body { margin: 0; background: #202124; color: #e8eaed; font: 22px/1.45 Roboto, "Liberation Sans", sans-serif; }
@@ -197,7 +199,7 @@ form { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 0
 .x:hover, .x:focus { background: #5c2b29; color: #f28b82; text-decoration: none; }
 .badge { display: inline-block; font-size: 15px; padding: 2px 10px; border-radius: 10px; background: #3c4043; color: #c8c8c8; margin-right: 6px; }
 .empty { color: #9aa0a6; padding: 30px 0; }
-</style></head><body><main><nav>)HTML" + nav + "</nav><h1>" + esc(title) + "</h1>";
+</style></head><body><main><nav>)HTML" + nav + "</nav><h1>" + esc(tr(title.c_str())) + "</h1>";
     if (!notice.empty())
         html += notice;
     html += body;
@@ -233,6 +235,7 @@ struct Entry {
 const std::vector<Entry> &entries()
 {
     static const std::vector<Entry> list = {
+        {"General", "ui_language", "Interface language", "Choose the language of the browser menus and settings.", Kind::Choice, "pt-BR", {{"pt-BR", "Português (Brasil)"}, {"en", "English"}}, Applies::Now},
         {"General", "home", "Home page", "What a new tab and Home open", Kind::Text, "https://www.google.com", {}, Applies::Now},
         {"General", "search", "Search engine", "Words typed in the address bar search here", Kind::Choice, "https://www.google.com/search?q=",
          {{"https://www.google.com/search?q=", "Google"}, {"https://duckduckgo.com/?q=", "DuckDuckGo"}, {"https://www.bing.com/search?q=", "Bing"},
@@ -495,7 +498,7 @@ std::string settings_html(const std::string &notice, bool acted)
         if (*section)
             body += "</div>";
         section = name;
-        body += std::string("<h2>") + esc(name) + "</h2><div class=\"card\">";
+        body += std::string("<h2>") + esc(tr(name)) + "</h2><div class=\"card\">";
     };
     const auto row = [&](const std::string &id, const std::string &name, const std::string &desc, const std::string &controls) {
         body += "<div class=\"row\" id=\"" + esc(id) + "\"><div class=\"what\"><div class=\"name\">" + name + "</div>";
@@ -509,17 +512,17 @@ std::string settings_html(const std::string &notice, bool acted)
             // the group's own rows, first
             if (!strcmp(e.section, "General")) {
                 const std::string folder = wisp_download_folder();
-                row("download_folder", "Downloads go to", "<span class=\"dim\">" + esc(folder) + "</span>",
+                row("download_folder", tr("Downloads go to"), "<span class=\"dim\">" + esc(folder) + "</span>",
                     "<a class=\"btn\" href=\"" + act("settings", "do=downloads") + "\">Change the folder</a>");
             } else if (!strcmp(e.section, "Privacy")) {
-                row("data", "History, cookies and site data", "",
+                row("data", tr("History, cookies and site data"), "",
                     "<a class=\"btn\" href=\"orbisweb://history\">History</a><a class=\"btn\" href=\"orbisweb://cookies\">Cookies and site data</a>"
                     "<a class=\"btn danger\" href=\"" + act("settings", "do=ask_clear") + "\">Clear browsing data</a>");
             } else if (!strcmp(e.section, "Pages and JavaScript")) {
-                row("wasm_now", "WebAssembly on this console", "<span id=\"wasm-now\" class=\"dim\">(checking)</span>", "");
+                row("wasm_now", tr("WebAssembly on this console"), "<span id=\"wasm-now\" class=\"dim\">(checking)</span>", "");
                 // (v00.34) a second's tone through Web Audio: the page's sound path, the audio sink and the PS4's;
                 // (v00.35) and one from OrbisWeb itself, no page in it: which of the two is heard says where sound stops
-                row("sound_test", "Sound test",
+                row("sound_test", tr("Sound test"),
                     "<span id=\"sound-now\" class=\"dim\">A second's tone through a page's sound (Web Audio), or from OrbisWeb itself</span>",
                     "<a class=\"btn\" id=\"tone-btn\" href=\"#sound_test\">Page's tone</a><a class=\"btn\" href=\"" + act("settings", "do=tone") +
                         "#sound_test\">OrbisWeb's tone</a>");
@@ -531,26 +534,26 @@ std::string settings_html(const std::string &notice, bool acted)
         if (e.kind == Kind::Toggle) {
             for (const char *v : {"1", "0"})
                 controls += std::string("<a class=\"btn") + (value == v ? " on" : "") + (why.empty() ? "" : " off") + "\" href=\"" +
-                            act("settings", std::string("do=set&key=") + e.key + "&value=" + v) + "#" + e.key + "\">" + (*v == '1' ? "On" : "Off") + "</a>";
+                            act("settings", std::string("do=set&key=") + e.key + "&value=" + v) + "#" + e.key + "\">" + tr(*v == '1' ? "On" : "Off") + "</a>";
         } else if (e.kind == Kind::Choice) {
             for (const Choice &c : e.choices)
                 controls += std::string("<a class=\"btn") + (value == c.value ? " on" : "") + (why.empty() ? "" : " off") + "\" href=\"" +
-                            act("settings", std::string("do=set&key=") + e.key + "&value=" + url_escape(c.value)) + "#" + e.key + "\">" + esc(c.label) + "</a>";
+                            act("settings", std::string("do=set&key=") + e.key + "&value=" + url_escape(c.value)) + "#" + e.key + "\">" + esc(tr(c.label)) + "</a>";
         } else {
             controls = "<form action=\"orbisweb://settings\" method=\"get\"><input type=\"hidden\" name=\"do\" value=\"set\"><input type=\"hidden\" name=\"key\" value=\"" +
                        std::string(e.key) + "\"><input type=\"hidden\" name=\"t\" value=\"" + g_token + "\"><input type=\"text\" name=\"value\" value=\"" + esc(value) +
                        "\"><button class=\"btn\" type=\"submit\">Save</button></form>";
         }
-        std::string desc = esc(e.description);
+        std::string desc = esc(tr(e.description));
         if (!why.empty())
             desc += std::string(desc.empty() ? "" : " &middot; ") + "<span class=\"when\">" + esc(why) + "</span>";
         else if (e.applies != Applies::Now)
-            desc += std::string(desc.empty() ? "" : " &middot; ") + "<span class=\"when\">" + (e.applies == Applies::Restart ? "after a restart" : "pages loaded from now on") + "</span>";
-        row(e.key, esc(e.label), desc, controls);
+            desc += std::string(desc.empty() ? "" : " &middot; ") + "<span class=\"when\">" + tr(e.applies == Applies::Restart ? "after a restart" : "pages loaded from now on") + "</span>";
+        row(e.key, esc(tr(e.label)), desc, controls);
         // the Controller group's list of sites, after its last setting
         if (!strcmp(e.key, "gamepad_name")) {
             const std::string declined = wisp_setting("gamepad_declined", "");
-            row("gamepad_declined", "Sites you took the controller back from",
+            row("gamepad_declined", tr("Sites you took the controller back from"),
                 declined.empty() ? std::string("<span class=\"dim\">None: every page that reads gamepads gets the controller</span>")
                                  : "<span class=\"dim\">" + esc(declined) + "</span>",
                 declined.empty() ? std::string() : "<a class=\"btn\" href=\"" + act("settings", "do=set&key=gamepad_declined&value=") + "\">Forget them</a>");
@@ -559,9 +562,9 @@ std::string settings_html(const std::string &notice, bool acted)
     if (*section)
         body += "</div>";
     body += "<h2>OrbisWeb</h2><div class=\"card\">";
-    row("webgpu_test", "WebGPU test", "Dawn, the engine of pages' WebGPU, on this console's GPU (OrbisWeb restarts; the result comes in a toast and on About)",
+    row("webgpu_test", tr("WebGPU test"), "Dawn, the engine of pages' WebGPU, on this console's GPU (OrbisWeb restarts; the result comes in a toast and on About)",
         WISP_HAVE_DAWN ? "<a class=\"btn\" href=\"" + act("settings", "do=webgpu_test") + "\">Run it</a>" : std::string("<span class=\"dim\">Not in this build</span>"));
-    row("restart", "Restart OrbisWeb", g_restart_wanted ? "<span class=\"when\">Settings changed that apply after a restart</span>" : "",
+    row("restart", tr("Restart OrbisWeb"), g_restart_wanted ? "<span class=\"when\">Settings changed that apply after a restart</span>" : "",
         "<a class=\"btn" + std::string(g_restart_wanted ? " on" : "") + "\" href=\"" + act("settings", "do=restart") + "\">Restart</a>");
     body += "</div>";
     body += WASM_CHECK;
@@ -762,7 +765,7 @@ void cookies_render(CookiesJob *job, GList *cookies)
     std::string buttons;
     for (const Choice &c : entry_for("cookies")->choices)
         buttons += std::string("<a class=\"btn") + (policy == c.value ? " on" : "") + "\" href=\"" + act("cookies", std::string("do=set&value=") + c.value) +
-                   "\">" + esc(c.label) + "</a>";
+                   "\">" + esc(tr(c.label)) + "</a>";
     body += "<div class=\"card\"><div class=\"row\"><div class=\"what\"><div class=\"name\">Cookies sites may keep</div></div><div class=\"btns\">" + buttons +
             "</div></div><div class=\"row\"><div class=\"what\"><div class=\"name\">Everything below</div></div><div class=\"btns\"><a class=\"btn danger\" href=\"" +
             act("cookies", "do=ask_clear&what=cookies") + "\">Remove all cookies</a><a class=\"btn danger\" href=\"" + act("cookies", "do=ask_clear&what=all") +
