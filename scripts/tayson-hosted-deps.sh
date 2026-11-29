@@ -34,6 +34,17 @@ if [ ! -s "$PS4_SYSROOT/lib/libssl.a" ] || [ ! -s "$PS4_SYSROOT/lib/libcrypto.a"
   sslbuild="$WB/build/openssl-ps4"
   mkdir -p "$sslbuild"
   tar -xf "$sslarchive" -C "$sslbuild" --strip-components=1
+  # OpenOrbis uses musl's POSIX strerror_r ABI even when _GNU_SOURCE is defined.
+  python3 - "$sslbuild/crypto/o_str.c" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1])
+s = p.read_text()
+old = "#elif defined(_GNU_SOURCE)\n    char *err;"
+new = "#elif defined(__PS4__)\n    return buflen != 0 && strerror_r(errnum, buf, buflen) == 0;\n#elif defined(_GNU_SOURCE)\n    char *err;"
+if s.count(old) != 1:
+    raise SystemExit("Unexpected OpenSSL strerror_r source")
+p.write_text(s.replace(old, new, 1))
+PY
   (
     cd "$sslbuild"
     env -u CPPFLAGS -u LDFLAGS -u LIBS CC="clang-$CLANG_VER" AR="llvm-ar-$CLANG_VER" RANLIB="llvm-ranlib-$CLANG_VER" CFLAGS="$WISP_CFLAGS" \
