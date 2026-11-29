@@ -56,6 +56,18 @@ def main():
             bad_length = bytearray(payload)
             struct.pack_into("<I", bad_length, central + 24, 0xffffffff)
             run(f"oversize-{compression}.zip", bad_length, 1)
+            bad_name_length = bytearray(payload)
+            struct.pack_into("<H", bad_name_length, central + 28, 0xffff)
+            run(f"bad-name-length-{compression}.zip", bad_name_length, 1)
+            encrypted = bytearray(payload)
+            flags = struct.unpack_from("<H", encrypted, central + 8)[0]
+            struct.pack_into("<H", encrypted, central + 8, flags | 1)
+            run(f"encrypted-{compression}.zip", encrypted, 1)
+            bad_dir = bytearray(payload)
+            eocd = bad_dir.rindex(b"PK\x05\x06")
+            struct.pack_into("<I", bad_dir, eocd + 12, 0xffffffff)
+            run(f"bad-directory-{compression}.zip", bad_dir, 1)
+
         with zipfile.ZipFile(original, "w") as z:
             z.writestr("../escape.txt", "not safe")
         run("traversal.zip", original.read_bytes(), 1)
