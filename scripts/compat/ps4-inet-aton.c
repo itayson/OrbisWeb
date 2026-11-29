@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <errno.h>
 
-__attribute__((visibility("hidden")))
+__attribute__((weak, visibility("hidden")))
 int __inet_aton(const char *s, struct in_addr *out)
 {
     uint32_t parts[4] = {0};
