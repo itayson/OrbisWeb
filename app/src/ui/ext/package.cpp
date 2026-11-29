@@ -110,7 +110,7 @@ bool make_dirs(const std::string &path)
 
 bool safe_name(const std::string &name)
 {
-    if (name.empty() || name[0] == '/' || name.find('\\') != std::string::npos)
+    if (name.empty() || name[0] == '/' || name.find('\0') != std::string::npos || name.find('\\') != std::string::npos)
         return false;
     size_t start = 0;
     while (start <= name.size()) {
@@ -201,11 +201,17 @@ Unpacked unpack_package(const std::string &path, const std::string &folder)
             return result;
         }
         const uint16_t method = le16(base + dir + 10);
+        const uint32_t expected_crc = le32(base + dir + 16);
         const uint32_t packed = le32(base + dir + 20), plain = le32(base + dir + 24);
         const uint16_t name_len = le16(base + dir + 28), extra_len = le16(base + dir + 30), comment_len = le16(base + dir + 32);
         const uint32_t local = le32(base + dir + 42);
+        const size_t entry_size = 46 + static_cast<size_t>(name_len) + extra_len + comment_len;
+        if (entry_size > size - dir) {
+            result.error = "a truncated zip directory entry";
+            return result;
+        }
         const std::string name(reinterpret_cast<const char *>(base + dir + 46), name_len);
-        dir += 46 + static_cast<size_t>(name_len) + extra_len + comment_len;
+        dir += entry_size;
         if (!safe_name(name)) {
             result.error = "a file name that leaves the folder: " + name;
             return result;
@@ -226,9 +232,19 @@ Unpacked unpack_package(const std::string &path, const std::string &folder)
             result.error = "a truncated zip entry: " + name;
             return result;
         }
+        // Bound the allocation before trusting the archive's declared uncompressed size.
+        if (plain > (128u << 20) || result.bytes > (256u << 20) - plain) {
+            result.error = "an extension exceeds the extraction size limit: " + name;
+            return result;
+        }
         std::vector<unsigned char> content(plain);
         if (method == 0) {
-            memcpy(content.data(), base + start, plain);
+            if (packed != plain) {
+                result.error = "a damaged stored zip entry: " + name;
+                return result;
+            }
+            if (plain)
+                memcpy(content.data(), base + start, plain);
         } else if (method == 8) {
             z_stream z {};
             if (inflateInit2(&z, -MAX_WBITS) != Z_OK) {
@@ -237,16 +253,27 @@ Unpacked unpack_package(const std::string &path, const std::string &folder)
             }
             z.next_in = const_cast<unsigned char *>(base + start);
             z.avail_in = packed;
-            z.next_out = content.data();
-            z.avail_out = plain;
+            // A valid empty DEFLATE stream still needs a non-null output buffer and space.
+            // Do not skip validation or synthesize content: AdGuard ships empty redirect resources.
+            unsigned char dummy = 0;
+            z.next_out = plain ? content.data() : &dummy;
+            z.avail_out = plain ? plain : 1;
             const int ret = inflate(&z, Z_FINISH);
+            const bool valid = ret == Z_STREAM_END && z.total_out == plain && z.total_in == packed;
             inflateEnd(&z);
-            if (ret != Z_STREAM_END) {
+            if (!valid) {
                 result.error = "a damaged zip entry: " + name;
                 return result;
             }
         } else {
             result.error = "an unsupported compression in " + name;
+            return result;
+        }
+        uLong actual_crc = crc32(0L, Z_NULL, 0);
+        if (plain)
+            actual_crc = crc32(actual_crc, content.data(), plain);
+        if (actual_crc != expected_crc) {
+            result.error = "a zip entry failed its CRC32 check: " + name;
             return result;
         }
         FILE *f = fopen(out.c_str(), "wb");
