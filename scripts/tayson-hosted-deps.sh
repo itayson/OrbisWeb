@@ -48,7 +48,7 @@ PY
   (
     cd "$sslbuild"
     env -u CPPFLAGS -u LDFLAGS -u LIBS CC="clang-$CLANG_VER" AR="llvm-ar-$CLANG_VER" RANLIB="llvm-ranlib-$CLANG_VER" CFLAGS="$WISP_CFLAGS" \
-      perl Configure BSD-x86_64 no-shared no-module no-dso no-async no-tests no-docs \
+      perl Configure BSD-x86_64 no-shared no-module no-dso no-async no-tests no-docs no-devcryptoeng \
       --prefix="$PS4_SYSROOT" --libdir=lib --openssldir=/data/Wisp/ssl
     make -j"$WISP_JOBS" build_libs
     make install_dev
