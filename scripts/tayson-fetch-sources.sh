@@ -7,7 +7,21 @@ mkdir -p "$src" "$logs"
 fetch() {
   local name="$1" url="$2" sha="${3:-}"
   if [ ! -s "$src/$name" ]; then
-    curl --fail --location --retry 2 --connect-timeout 30 --max-time 600 -o "$src/$name.part" "$url"
+    local urls=("$url") candidate downloaded=0
+    case "$url" in
+      https://ftp.gnu.org/gnu/*)
+        urls+=("https://ftpmirror.gnu.org/gnu/${url#https://ftp.gnu.org/gnu/}" "https://mirrors.kernel.org/gnu/${url#https://ftp.gnu.org/gnu/}")
+        ;;
+    esac
+    for candidate in "${urls[@]}"; do
+      echo "Fetching $name from $candidate"
+      if curl --fail --location --retry 1 --connect-timeout 20 --max-time 600 -o "$src/$name.part" "$candidate"; then
+        downloaded=1
+        break
+      fi
+      rm -f "$src/$name.part"
+    done
+    if [ "$downloaded" != 1 ]; then echo "All download sources failed: $name" >&2; return 1; fi
     mv "$src/$name.part" "$src/$name"
   fi
   if [ -n "$sha" ]; then
