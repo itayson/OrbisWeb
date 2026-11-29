@@ -50,7 +50,7 @@ def main():
             # Synthetic CRX3 framing, not a signed store package.
             run(f"empty-{compression}.crx", b"Cr24" + struct.pack("<II", 3, 0) + payload, 0, True)
             bad_crc = bytearray(payload)
-            central = bad_crc.index(b"PK\\x01\\x02")
+            central = bad_crc.index(b"PK\x01\x02")
             bad_crc[central + 16] ^= 1
             run(f"bad-crc-{compression}.zip", bad_crc, 1)
             bad_length = bytearray(payload)
