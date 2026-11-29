@@ -6,6 +6,9 @@ on:
     paths:
       - 'app/src/ui/ext/**'
       - 'tests/extensions/**'
+      - 'app/src/ui/i18n.h'
+      - 'app/src/ui/pages.cpp'
+      - 'app/src/ui/browser.cpp'
       - '.github/workflows/tayson-extension-tests.yml'
 permissions:
   contents: read
@@ -19,3 +22,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y g++ zlib1g-dev libssl-dev
       - name: Test actual extension unpacker
         run: python3 tests/extensions/test_packages.py
+      - name: Test language catalog
+        run: |
+          g++ -std=c++20 -Wall -Wextra tests/extensions/test_i18n.cpp -o /tmp/test-orbis-i18n
+          /tmp/test-orbis-i18n
