@@ -906,7 +906,7 @@ void restore_fallbacks()
         wisp_setting_remove(key);
         wisp_setting_remove(mark.c_str());
         if (!strcmp(key, "rendering"))
-            toast("Drawing is on the GPU again (CPU + GPU): it fell back to the CPU last time");
+            toast(i18n::tr("Drawing is on the GPU again (CPU + GPU): it fell back to the CPU last time"));
     }
 }
 
@@ -931,7 +931,7 @@ void on_crashed(WebKitWebView *view, WebKitWebProcessTerminationReason reason, g
     }
     if (i >= 0)
         S.tabs[i].crashed = true;
-    toast("The page stopped working. Press Cross on it to reload.");
+    toast(i18n::tr("The page stopped working. Press Cross on it to reload."));
     // A web process that keeps ending (twice within a minute) takes one thing away for the rest of the
     // run, in turn: the concurrent collector (v00.33), GPU drawing (the next web process is wisp-web.bin:
     // the handoff reads the setting at each start, and it draws on the CPU whatever the settings say,
@@ -971,20 +971,20 @@ void on_crashed(WebKitWebView *view, WebKitWebProcessTerminationReason reason, g
         ends = 0;   // (each turn below needs two more)
         set_fallback("concurrent_gc", "0");
         wisp_log("gc: the web process ended twice within a minute with the concurrent collector on: the next one collects on its JavaScript thread (until OrbisWeb starts again)");
-        toast("The page stopped twice: the concurrent garbage collector is off until OrbisWeb starts again. Press Cross to reload.");
+        toast(i18n::tr("The page stopped twice: the concurrent garbage collector is off until OrbisWeb starts again. Press Cross to reload."));
     } else if (S.gpu_rendering && !switched) {
         switched = true;
         ends = 0;
         set_fallback("rendering", "cpu");
         wisp_log("gpu: the web process ended twice within a minute: rendering=cpu, the next web process draws on the CPU (until OrbisWeb starts again)");
-        toast("Drawing with the GPU stopped the page twice: CPU drawing until OrbisWeb starts again. Press Cross to reload.");
+        toast(i18n::tr("Drawing with the GPU stopped the page twice: CPU drawing until OrbisWeb starts again. Press Cross to reload."));
     } else if (!jit_switched && WISP_HAVE_JIT && wisp_setting_int("jit", 1)) {
         // then the JIT (v00.27): the next web process runs JavaScript on the LLInt (it reads jit as it starts)
         jit_switched = true;
         ends = 0;
         set_fallback("jit", "0");
         wisp_log("jit: the web process ended twice within a minute with the JIT on: jit=0, the next web process runs JavaScript on the LLInt (until OrbisWeb starts again)");
-        toast("The page stopped twice with the JavaScript JIT on: the interpreter until OrbisWeb starts again. Press Cross to reload.");
+        toast(i18n::tr("The page stopped twice with the JavaScript JIT on: the interpreter until OrbisWeb starts again. Press Cross to reload."));
     }
 }
 
@@ -1028,7 +1028,7 @@ void hung_page_check()
     // (v00.34) a game's first load holds the page this long too (the kart game: 12 s and more), and a reload
     // then starts it all over: wait first
     if (restart_hung_pages())
-        toast("The page is busy (a game loading?): give it time; Reload (F5) starts it again");
+        toast(i18n::tr("The page is busy (a game loading?): give it time; Reload (F5) starts it again"));
 }
 
 // The web process stopped answering: end it, wait until it is gone (two web processes would not fit in
@@ -1048,7 +1048,7 @@ void restart_web_process(WebKitWebView *view, const std::string &uri)
         set_fallback("concurrent_gc", "0");
         wisp_log("gc: the web process stopped answering twice with the concurrent collector on: the next one collects on its JavaScript thread (until OrbisWeb starts again)");
     }
-    toast("The page was not answering: starting it again");
+    toast(i18n::tr("The page was not answering: starting it again"));
     struct Pending {
         WebKitWebView *view;
         std::string uri;
@@ -1155,9 +1155,9 @@ gboolean on_decide_policy(WebKitWebView *view, WebKitPolicyDecision *decision, W
             webkit_policy_decision_ignore(decision);
             if (dm::running()) {
                 dm::add(uri, {}, "");
-                toast("Downloading a magnet link (OPTIONS > Downloads)");
+                toast(i18n::tr("Downloading a magnet link (OPTIONS > Downloads)"));
             } else {
-                toast("Magnet links need the download manager (it is off or did not start)");
+                toast(i18n::tr("Magnet links need the download manager (it is off or did not start)"));
             }
             return TRUE;
         }
@@ -1995,7 +1995,7 @@ void switch_game_mode_by_hand(const char *how)
         return;
     }
     if (!tab) {
-        toast("Only a web page can have the controller");
+        toast(i18n::tr("Only a web page can have the controller"));
         return;
     }
     if (!platform_gamepads_in_use()) {
@@ -2020,7 +2020,7 @@ void on_gamepads_in_use(bool in_use)
     if (!in_use) {
         if (S.game_mode && !S.keys_mode) {   // (the keyboard mode is for pages that read none)
             set_game_mode(false, "no page reads gamepads");
-            toast("The controller moves the pointer again");
+            toast(i18n::tr("The controller moves the pointer again"));
         }
         return;
     }
@@ -2338,7 +2338,7 @@ gboolean on_enter_fullscreen(WebKitWebView *view, gpointer)
     if (tab && tab->view == view) {
         wisp_log("a page went fullscreen: the toolbar steps aside");
         page_fullscreen(view, true);
-        toast("Full screen: Circle or Esc leaves it");
+        toast(i18n::tr("Full screen: Circle or Esc leaves it"));
     }
     return FALSE;   // (WebKit then asks the view's toplevel, which says it is fullscreen)
 }
@@ -3889,7 +3889,7 @@ void restart()
     const int result = wisp_load_exec("/app0/eboot.bin", nullptr);
     run_state("running");
     wisp_log("restart refused (%#x)", static_cast<unsigned>(result));
-    toast("OrbisWeb could not restart itself: choose Leave OrbisWeb and start it again");
+    toast(i18n::tr("OrbisWeb could not restart itself: choose Leave OrbisWeb and start it again"));
 }
 
 void open_address_keyboard()
@@ -4010,11 +4010,11 @@ void apply_setting(const std::string &key)
 void webgpu_test_restart()
 {
     if (!WISP_HAVE_DAWN) {
-        toast("This build of OrbisWeb has no WebGPU test");
+        toast(i18n::tr("This build of OrbisWeb has no WebGPU test"));
         return;
     }
     if (wisp_rendering() == WispRendering::Cpu) {
-        toast("The WebGPU test needs the GPU: Settings > Drawing: CPU + GPU or GPU first");
+        toast(i18n::tr("The WebGPU test needs the GPU: Settings > Drawing: CPU + GPU or GPU first"));
         return;
     }
     wisp_setting_set("webgpu_selftest", "1");
@@ -4043,7 +4043,7 @@ void menu_choose(int item)
         // the page on show into the bookmarks, or out when it is in them (v00.32)
         const std::string uri = tab ? tab->uri : std::string();
         if (uri.rfind("http://", 0) != 0 && uri.rfind("https://", 0) != 0 && uri.rfind("file://", 0) != 0) {
-            toast("Only a web page can be bookmarked");
+            toast(i18n::tr("Only a web page can be bookmarked"));
             break;
         }
         const bool added = pages::toggle_bookmark(uri, tab->title);
