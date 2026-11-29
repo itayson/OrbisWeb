@@ -1072,10 +1072,10 @@ bool serve(WebKitURISchemeRequest *request, const std::string &page, const std::
             notice = notice_html(said, !ok);
         } else if (what == "restart" && H.restart) {
             H.restart();
-            notice = notice_html("Restarting...");
+            notice = notice_html(i18n::tr("Restarting..."));
         } else if (what == "downloads" && H.open_downloads) {
             H.open_downloads();
-            notice = notice_html("The Downloads tab is open: its Change the folder chooses where downloads go.");
+            notice = notice_html(i18n::tr("The Downloads tab is open: its Change the folder chooses where downloads go."));
         } else if (what == "tone") {
             // (v00.35) the UI's own tone: the PS4's audio out from the app's own process, no page in it
             wisp_audio_tone(1.0);
@@ -1083,7 +1083,7 @@ bool serve(WebKitURISchemeRequest *request, const std::string &page, const std::
                                  "way here: the \"audio:\" lines in logs/web.log and logs/ui.log say where.");
         } else if (what == "webgpu_test" && H.webgpu_test) {
             H.webgpu_test();
-            notice = notice_html("Restarting for the WebGPU test...");
+            notice = notice_html(i18n::tr("Restarting for the WebGPU test..."));
         } else if (what == "ask_clear") {
             acted = false;
             notice = notice_html("Clear the history, every cookie, every site's data and the cache? Sites you're signed in to will sign you out. <a class=\"btn danger\" href=\"" +
@@ -1094,7 +1094,7 @@ bool serve(WebKitURISchemeRequest *request, const std::string &page, const std::
             save_history_now();
             webkit_website_data_manager_clear(data_manager(), WEBKIT_WEBSITE_DATA_ALL, 0, nullptr, nullptr, nullptr);
             wisp_log("pages: browsing data cleared (history, cookies, site data, cache)");
-            notice = notice_html("The history, cookies, site data and the cache are cleared.");
+            notice = notice_html(i18n::tr("The history, cookies, site data and the cache are cleared."));
         }
         finish(request, settings_html(notice, acted));
         return true;
@@ -1109,14 +1109,14 @@ bool serve(WebKitURISchemeRequest *request, const std::string &page, const std::
             history.clear();
             save_history_now();
             wisp_log("pages: history cleared");
-            notice = notice_html("The browsing history is cleared.");
+            notice = notice_html(i18n::tr("The browsing history is cleared."));
         } else if (what == "remove") {
             load_history();
             const time_t when = static_cast<time_t>(atoll(get("when").c_str()));
             const std::string uri = get("uri");
             history.erase(std::remove_if(history.begin(), history.end(), [&](const Visit &v) { return v.when == when && v.uri == uri; }), history.end());
             save_history_soon();
-            notice = notice_html("Removed from the history.");
+            notice = notice_html(i18n::tr("Removed from the history."));
         }
         finish(request, history_html(q, notice, acted));
         return true;
@@ -1129,17 +1129,17 @@ bool serve(WebKitURISchemeRequest *request, const std::string &page, const std::
         if (!uri.empty() && uri.find("://") == std::string::npos)
             uri = "https://" + uri;
         if (uri.empty())
-            notice = notice_html("Type an address to bookmark.", true);
+            notice = notice_html(i18n::tr("Type an address to bookmark."), true);
         else if (bookmarked(uri))
-            notice = notice_html("That address is bookmarked already.");
+            notice = notice_html(i18n::tr("That address is bookmarked already."));
         else {
             toggle_bookmark(uri, get("title"));
-            notice = notice_html("Bookmarked.");
+            notice = notice_html(i18n::tr("Bookmarked."));
         }
     } else if (what == "remove") {
         if (bookmarked(get("uri")))
             toggle_bookmark(get("uri"), "");
-        notice = notice_html("Removed from the bookmarks.");
+        notice = notice_html(i18n::tr("Removed from the bookmarks."));
     }
     finish(request, bookmarks_html(notice, acted));
     return true;
