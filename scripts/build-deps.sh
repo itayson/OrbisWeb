@@ -200,6 +200,18 @@ b_harfbuzz() {
 }
 b_fontconfig() {
     unpack fontconfig-2.16.0.tar.xz fontconfig
+    # Meson finds getprogname in the target libraries, but OpenOrbis omits its declaration.
+    python3 - "$S/fontconfig/src/fcdefault.c" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1])
+s = p.read_text()
+old = "#elif defined (HAVE_GETPROGNAME)"
+new = old + "\n#if defined(__PS4__)\n        extern const char *getprogname(void);\n#endif"
+if new not in s:
+    if s.count(old) != 1:
+        raise SystemExit("Unexpected Fontconfig getprogname branch")
+    p.write_text(s.replace(old, new, 1))
+PY
     ms fontconfig "$S/fontconfig" -Ddoc=disabled -Dtests=disabled -Dtools=disabled -Dcache-build=disabled \
         -Dnls=disabled -Dxml-backend=expat
 }
