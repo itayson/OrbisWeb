@@ -9,6 +9,9 @@ on:
       - 'app/src/ui/i18n.h'
       - 'app/src/ui/pages.cpp'
       - 'app/src/ui/browser.cpp'
+      - 'app/src/ui/files/**'
+      - 'app/src/ui/dm/**'
+      - 'app/src/ui/player/**'
       - '.github/workflows/tayson-extension-tests.yml'
 permissions:
   contents: read
