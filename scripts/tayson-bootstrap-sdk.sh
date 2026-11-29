@@ -58,25 +58,24 @@ bash "$HOME/ps4-kit/toolchain/build-libcxx.sh" 2>&1 | tee "$PSB/logs/libcxx.log"
 test -s "$PS4_SYSROOT/lib/libc++.a"
 test -s "$PS4_SYSROOT/lib/libc++abi.a"
 echo "LIBCXX_READY"
-# Repair only the ephemeral SDK if the private definition is missing.
-libc="$OPENORBIS/lib/libc.a"
-has_definition() {
-  awk '$NF == "__inet_aton" && $(NF-1) ~ /^[TW]$/ { found=1 } END {exit !found}' "$1"
-}
-llvm-nm-21 --defined-only "$libc" > "$PSB/logs/libc-symbols.txt"
-if ! has_definition "$PSB/logs/libc-symbols.txt"; then
-  llvm-nm-21 --undefined-only "$libc" > "$PSB/logs/libc-undefined.txt"
-  if ! awk '$NF == "__inet_aton" && $(NF-1) == "U" {found=1} END {exit !found}' "$PSB/logs/libc-undefined.txt"; then
-    echo "Expected unresolved __inet_aton not found in SDK" >&2
-    exit 1
-  fi
-  obj="$PSB/build/ps4-inet-aton.o"
-  clang-21 --target=x86_64-pc-freebsd12-elf -D_GNU_SOURCE -D__PS4__ -nostdlibinc -isystem "$PS4_SYSROOT/libc-overlay" -isystem "$OPENORBIS/include" -fPIC -O2 -c "$root/scripts/compat/ps4-inet-aton.c" -o "$obj"
-  sudo cp -a "$libc" "$libc.tayson-original"
-  sudo llvm-ar-21 rcs "$libc" "$obj"
-  llvm-nm-21 --defined-only "$libc" > "$PSB/logs/libc-symbols.txt"
-  has_definition "$PSB/logs/libc-symbols.txt" || { echo "SDK symbol repair failed" >&2; exit 1; }
-fi
-echo "PS4_INET_ATON_READY"
+# Supply an explicit object instead of relying on archive lookup order.
+obj="$PS4_SYSROOT/lib/ps4-inet-aton.o"
+clang-21 --target=x86_64-pc-freebsd12-elf -D_GNU_SOURCE -D__PS4__ -nostdlibinc -isystem "$PS4_SYSROOT/libc-overlay" -isystem "$OPENORBIS/include" -fPIC -O2 -c "$root/scripts/compat/ps4-inet-aton.c" -o "$obj"
+llvm-nm-21 --defined-only "$obj" | tee "$PSB/logs/inet-aton-symbols.txt"
 bash "$root/scripts/setup-tree.sh"
+# Exercise the actual SDK link, including musl's internal IPv4 lookup path.
+source "$root/scripts/env.sh"
+cat > "$PSB/build/inet-aton-probe.c" <<'EOF'
+#include <netdb.h>
+int main(void) {
+    struct addrinfo *result = 0;
+    int rc = getaddrinfo("127.0.0.1", "80", 0, &result);
+    if (result) freeaddrinfo(result);
+    return rc;
+}
+EOF
+# These are the same flags used by setup-tree.sh for dependency links.
+clang-21 $WISP_CFLAGS "$PSB/build/inet-aton-probe.c" $WISP_LINK_PRE -Wl,--start-group $WISP_LINK_POST -Wl,--end-group -o "$PSB/build/inet-aton-probe.elf" 2>&1 | tee "$PSB/logs/inet-aton-link.log"
+test -s "$PSB/build/inet-aton-probe.elf"
+echo "PS4_INET_ATON_LINK_READY"
 echo "WISP_CROSS_READY"
