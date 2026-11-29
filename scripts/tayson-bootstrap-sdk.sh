@@ -58,26 +58,25 @@ bash "$HOME/ps4-kit/toolchain/build-libcxx.sh" 2>&1 | tee "$PSB/logs/libcxx.log"
 test -s "$PS4_SYSROOT/lib/libc++.a"
 test -s "$PS4_SYSROOT/lib/libc++abi.a"
 echo "LIBCXX_READY"
-# The pinned PacBrew archive references a missing private musl symbol.
-# Repair only the runner's SDK copy, and only if the definition is absent.
+# Repair only the ephemeral SDK if the private definition is missing.
 libc="$OPENORBIS/lib/libc.a"
+has_definition() {
+  awk '$NF == "__inet_aton" && $(NF-1) ~ /^[TW]$/ { found=1 } END {exit !found}' "$1"
+}
 llvm-nm-21 --defined-only "$libc" > "$PSB/logs/libc-symbols.txt"
-if ! grep -Eq '[[:space:]][TtWw][[:space:]]+__inet_aton
-echo "WISP_CROSS_READY"
- "$PSB/logs/libc-symbols.txt"; then
+if ! has_definition "$PSB/logs/libc-symbols.txt"; then
   llvm-nm-21 --undefined-only "$libc" > "$PSB/logs/libc-undefined.txt"
-  grep -Eq '[[:space:]]U[[:space:]]+__inet_aton
-echo "WISP_CROSS_READY"
- "$PSB/logs/libc-undefined.txt"
+  if ! awk '$NF == "__inet_aton" && $(NF-1) == "U" {found=1} END {exit !found}' "$PSB/logs/libc-undefined.txt"; then
+    echo "Expected unresolved __inet_aton not found in SDK" >&2
+    exit 1
+  fi
   obj="$PSB/build/ps4-inet-aton.o"
   clang-21 --target=x86_64-pc-freebsd12-elf -D_GNU_SOURCE -D__PS4__ -nostdlibinc -isystem "$PS4_SYSROOT/libc-overlay" -isystem "$OPENORBIS/include" -fPIC -O2 -c "$root/scripts/compat/ps4-inet-aton.c" -o "$obj"
   sudo cp -a "$libc" "$libc.tayson-original"
   sudo llvm-ar-21 rcs "$libc" "$obj"
   llvm-nm-21 --defined-only "$libc" > "$PSB/logs/libc-symbols.txt"
-  grep -Eq '[[:space:]][TtWw][[:space:]]+__inet_aton
-echo "WISP_CROSS_READY"
- "$PSB/logs/libc-symbols.txt"
-  echo "PS4_INET_ATON_READY"
+  has_definition "$PSB/logs/libc-symbols.txt" || { echo "SDK symbol repair failed" >&2; exit 1; }
 fi
+echo "PS4_INET_ATON_READY"
 bash "$root/scripts/setup-tree.sh"
 echo "WISP_CROSS_READY"
