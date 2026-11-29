@@ -4,8 +4,12 @@
 # Makes ~/wisp (link to the project), ~/wisp-build/{src,build,sysroot,logs,host/bin}, the meson
 # cross file, the autotools compiler wrappers and the configure-time poison library.
 set -euo pipefail
-PROJ="/mnt/e/PS4 Projects/Wisp"
-[ -L "$HOME/wisp" ] || ln -sfn "$PROJ" "$HOME/wisp"
+PROJ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [ -e "$HOME/wisp" ] || [ -L "$HOME/wisp" ]; then
+    [ "$(realpath "$HOME/wisp")" = "$PROJ" ] || { echo "Existing ~/wisp points to a different checkout" >&2; exit 1; }
+else
+    ln -s "$PROJ" "$HOME/wisp"
+fi
 source "$HOME/wisp/scripts/env.sh"
 mkdir -p "$WB"/{src,build,logs,host/bin} "$WISP_SYSROOT"/{include,lib/pkgconfig}
 
