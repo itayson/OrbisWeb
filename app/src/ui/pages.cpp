@@ -235,7 +235,7 @@ struct Entry {
 const std::vector<Entry> &entries()
 {
     static const std::vector<Entry> list = {
-        {"General", "ui_language", "Interface language", "Choose the language of the browser menus and settings.", Kind::Choice, "pt-BR", {{"pt-BR", "Português (Brasil)"}, {"en", "English"}}, Applies::Now},
+        {"General", "ui_language", "Interface language", "Choose the language of the browser menus and settings.", Kind::Choice, "pt-BR", {{"pt-BR", "Português (Brasil)"}, {"en", "English"}}, Applies::Restart},
         {"General", "home", "Home page", "What a new tab and Home open", Kind::Text, "https://www.google.com", {}, Applies::Now},
         {"General", "search", "Search engine", "Words typed in the address bar search here", Kind::Choice, "https://www.google.com/search?q=",
          {{"https://www.google.com/search?q=", "Google"}, {"https://duckduckgo.com/?q=", "DuckDuckGo"}, {"https://www.bing.com/search?q=", "Bing"},
