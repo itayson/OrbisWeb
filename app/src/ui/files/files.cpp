@@ -7,6 +7,7 @@
 // (a thread of their own, shell/fileops.cpp); names, the address and searches are typed on the PS4's
 // keyboard (Host::ask_text), or in place on a USB keyboard.
 #include "files.h"
+#include "../i18n.h"
 
 #include <algorithm>
 #include <cctype>
@@ -2813,7 +2814,7 @@ void draw_files(Canvas &c) {
             c.fill_round_rect(r.x, r.y, r.w, r.h, 5, HOVER);
         draw_icon(c, b.icon, r.x + (b.label ? 20.f : r.w / 2.f), r.y + r.h / 2.f, 18);
         if (b.label)
-            c.text(r.x + 38, r.y + r.h / 2 + 5, b.label, 14, TEXT);
+            c.text(r.x + 38, r.y + r.h / 2 + 5, i18n::tr(b.label.c_str()), 14, TEXT);
         if (!enabled)
             fade(c, r, WINDOW_BG);
     }
@@ -2894,7 +2895,7 @@ void draw_files(Canvas &c) {
         if (i == current)
             c.fill_round_rect(r.x, r.y + 8, 3, r.h - 16, 2, ACCENT);
         draw_icon(c, nav[i].icon, r.x + 24.f, r.y + r.h / 2.f, 18);
-        c.text(r.x + 44, r.y + r.h / 2 + 5, nav[i].name, 14, TEXT, Weight::Regular, r.w - 52);
+        c.text(r.x + 44, r.y + r.h / 2 + 5, i18n::tr(nav[i].name.c_str()), 14, TEXT, Weight::Regular, r.w - 52);
         if (i == QUICK)  // (between Wisp's own folders and the drives)
             c.fill_rect(r.x + 10, r.y + r.h + NAV_GAP / 2, r.w - 20, 1, BORDER);
     }
@@ -2910,9 +2911,9 @@ void draw_files(Canvas &c) {
             c.fill_rect(x - 10, hd.y + 2, next - x, hd.h - 4, HOVER);
         if (i > 0)
             c.fill_rect(x - 10, hd.y + 8, 1, hd.h - 16, BORDER);
-        c.text(x, hd.y + 21, titles[i], 13, TEXT2);
+        c.text(x, hd.y + 21, i18n::tr(titles[i]), 13, TEXT2);
         if (!place && S.sort_by == i) {  // a small arrow, up for A to Z
-            const float tx = x + c.text_width(titles[i], 13) + 12.f, ty = hd.y + hd.h / 2.f, d = S.sort_down ? 3.f : -3.f;
+            const float tx = x + c.text_width(i18n::tr(titles[i]), 13) + 12.f, ty = hd.y + hd.h / 2.f, d = S.sort_down ? 3.f : -3.f;
             c.line(tx - 4, ty - d, tx, ty + d, 1.4f, TEXT3);
             c.line(tx, ty + d, tx + 4, ty - d, 1.4f, TEXT3);
         }
@@ -3075,7 +3076,7 @@ void draw_job(Canvas &c) {
     const Rect b = job_cancel_rect();
     c.text(x + 22, y + 32, s.title, 16, TEXT, Weight::Bold, b.x - x - 32);
     panel(c, b.x, b.y, b.w, b.h, 4, !s.cancelling && S.hover == "job-cancel" ? BUTTON_HOT : BUTTON, BUTTON_BORDER);
-    c.text_centered(b.x + b.w / 2, b.y + b.h / 2 + 5, s.cancelling ? "Stopping" : "Cancel", 13, s.cancelling ? TEXT3 : TEXT);
+    c.text_centered(b.x + b.w / 2, b.y + b.h / 2 + 5, i18n::tr(s.cancelling ? "Stopping" : "Cancel"), 13, s.cancelling ? TEXT3 : TEXT);
     c.text(x + 22, y + 56, s.current, 14, TEXT2, Weight::Regular, w - 44);
     const float f = s.total > 0 ? std::clamp(static_cast<float>(s.done) / static_cast<float>(s.total), 0.f, 1.f) : 0.f;
     c.fill_round_rect(x + 22, y + 74, w - 44, 6, 3, TRACK);
@@ -3098,7 +3099,7 @@ void draw_menu(Canvas &c) {
         }
         if (it.enabled && S.hover == "menu:" + std::to_string(i))
             c.fill_round_rect(r.x, r.y + 1, r.w, r.h - 2, 5, HOVER);
-        c.text(r.x + 16, r.y + 25, it.label, 15, it.enabled ? TEXT : DISABLED);
+        c.text(r.x + 16, r.y + 25, i18n::tr(it.label.c_str()), 15, it.enabled ? TEXT : DISABLED);
     }
 }
 
@@ -3131,7 +3132,7 @@ void draw_dialog(Canvas &c) {
         const Color fill = danger ? (hot ? rgb(0xe0453a) : CLOSE_RED) : primary ? (hot ? ACCENT_HOT : ACCENT) : (hot ? BUTTON_HOT : BUTTON);
         panel(c, b.x, b.y, b.w, b.h, 5, fill, danger ? rgb(0xa32317) : primary ? ACCENT_BORDER : BUTTON_BORDER);
         const char *label = i == S.dialog.buttons() - 1 && i > 0 ? "Cancel" : S.dialog.kind == DialogKind::Delete ? "Delete" : "OK";
-        c.text_centered(b.x + b.w / 2, b.y + 28, label, 15, danger ? rgb(0xffffff) : primary ? ACCENT_TEXT : TEXT);
+        c.text_centered(b.x + b.w / 2, b.y + 28, i18n::tr(label), 15, danger ? rgb(0xffffff) : primary ? ACCENT_TEXT : TEXT);
     }
 }
 
