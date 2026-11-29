@@ -740,7 +740,7 @@ int bar_button_x(Canvas *c, int i, int &width)
 {
     int x = 330;
     for (int k = 0; k <= i; k++) {
-        const int tw = (c ? c->text_width(BAR_BUTTONS[k], 19, Weight::Bold) : static_cast<int>(strlen(BAR_BUTTONS[k])) * 10) + 40;
+        const int tw = (c ? c->text_width(i18n::tr(BAR_BUTTONS[k]), 19, Weight::Bold) : static_cast<int>(strlen(i18n::tr(BAR_BUTTONS[k]))) * 10) + 40;
         if (k == i) {
             width = tw;
             return x;
