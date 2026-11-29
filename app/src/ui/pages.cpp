@@ -242,6 +242,7 @@ const std::vector<Entry> &entries()
           {"https://search.brave.com/search?q=", "Brave"}, {"https://www.startpage.com/do/search?q=", "Startpage"},
           {"https://www.ecosia.org/search?q=", "Ecosia"}, {"https://pt.wikipedia.org/w/index.php?search=", "Wikipédia (pt-BR)"}}, Applies::Now},
 
+        {"Privacy", "record_history", "Record browsing history", "Off: new visits and page titles are not saved. Existing history and cookies are unchanged.", Kind::Toggle, "1", {}, Applies::Now},
         {"Privacy", "cookies", "Cookies", "What cookies sites may keep (the Cookies page lists them)", Kind::Choice, "no_third_party",
          {{"always", "Allow all"}, {"no_third_party", "Block third-party"}, {"never", "Block all"}}, Applies::Now},
         {"Privacy", "adblock", "Ad blocking", "EasyList and EasyPrivacy (they compile for a minute the first time)", Kind::Toggle, "0", {}, Applies::Now},
@@ -514,19 +515,19 @@ std::string settings_html(const std::string &notice, bool acted)
             if (!strcmp(e.section, "General")) {
                 const std::string folder = wisp_download_folder();
                 row("download_folder", tr("Downloads go to"), "<span class=\"dim\">" + esc(folder) + "</span>",
-                    "<a class=\"btn\" href=\"" + act("settings", "do=downloads") + "\">Change the folder</a>");
+                    "<a class=\"btn\" href=\"" + act("settings", "do=downloads") + "\">" + std::string(tr("Change the folder")) + "</a>");
             } else if (!strcmp(e.section, "Privacy")) {
                 row("data", tr("History, cookies and site data"), "",
-                    "<a class=\"btn\" href=\"orbisweb://history\">History</a><a class=\"btn\" href=\"orbisweb://cookies\">Cookies and site data</a>"
-                    "<a class=\"btn danger\" href=\"" + act("settings", "do=ask_clear") + "\">Clear browsing data</a>");
+                    "<a class=\"btn\" href=\"orbisweb://history\">" + std::string(tr("History")) + "</a><a class=\"btn\" href=\"orbisweb://cookies\">" + std::string(tr("Cookies and site data")) + "</a>"
+                    "<a class=\"btn danger\" href=\"" + act("settings", "do=ask_clear") + "\">" + std::string(tr("Clear browsing data")) + "</a>");
             } else if (!strcmp(e.section, "Pages and JavaScript")) {
                 row("wasm_now", tr("WebAssembly on this console"), "<span id=\"wasm-now\" class=\"dim\">(checking)</span>", "");
                 // (v00.34) a second's tone through Web Audio: the page's sound path, the audio sink and the PS4's;
                 // (v00.35) and one from OrbisWeb itself, no page in it: which of the two is heard says where sound stops
                 row("sound_test", tr("Sound test"),
                     "<span id=\"sound-now\" class=\"dim\">A second's tone through a page's sound (Web Audio), or from OrbisWeb itself</span>",
-                    "<a class=\"btn\" id=\"tone-btn\" href=\"#sound_test\">Page's tone</a><a class=\"btn\" href=\"" + act("settings", "do=tone") +
-                        "#sound_test\">OrbisWeb's tone</a>");
+                    "<a class=\"btn\" id=\"tone-btn\" href=\"#sound_test\">" + std::string(tr("Page's tone")) + "</a><a class=\"btn\" href=\"" + act("settings", "do=tone") +
+                        "#sound_test\">" + std::string(tr("OrbisWeb's tone")) + "</a>");
             }
         }
         const std::string value = value_of(e);
@@ -543,7 +544,7 @@ std::string settings_html(const std::string &notice, bool acted)
         } else {
             controls = "<form action=\"orbisweb://settings\" method=\"get\"><input type=\"hidden\" name=\"do\" value=\"set\"><input type=\"hidden\" name=\"key\" value=\"" +
                        std::string(e.key) + "\"><input type=\"hidden\" name=\"t\" value=\"" + g_token + "\"><input type=\"text\" name=\"value\" value=\"" + esc(value) +
-                       "\"><button class=\"btn\" type=\"submit\">Save</button></form>";
+                       "\"><button class=\"btn\" type=\"submit\">" + std::string(tr("Save")) + "</button></form>";
         }
         std::string desc = esc(tr(e.description));
         if (!why.empty())
@@ -557,16 +558,16 @@ std::string settings_html(const std::string &notice, bool acted)
             row("gamepad_declined", tr("Sites you took the controller back from"),
                 declined.empty() ? std::string("<span class=\"dim\">None: every page that reads gamepads gets the controller</span>")
                                  : "<span class=\"dim\">" + esc(declined) + "</span>",
-                declined.empty() ? std::string() : "<a class=\"btn\" href=\"" + act("settings", "do=set&key=gamepad_declined&value=") + "\">Forget them</a>");
+                declined.empty() ? std::string() : "<a class=\"btn\" href=\"" + act("settings", "do=set&key=gamepad_declined&value=") + "\">" + std::string(tr("Forget them")) + "</a>");
         }
     }
     if (*section)
         body += "</div>";
     body += "<h2>OrbisWeb</h2><div class=\"card\">";
     row("webgpu_test", tr("WebGPU test"), "Dawn, the engine of pages' WebGPU, on this console's GPU (OrbisWeb restarts; the result comes in a toast and on About)",
-        WISP_HAVE_DAWN ? "<a class=\"btn\" href=\"" + act("settings", "do=webgpu_test") + "\">Run it</a>" : std::string("<span class=\"dim\">Not in this build</span>"));
-    row("restart", tr("Restart OrbisWeb"), g_restart_wanted ? "<span class=\"when\">Settings changed that apply after a restart</span>" : "",
-        "<a class=\"btn" + std::string(g_restart_wanted ? " on" : "") + "\" href=\"" + act("settings", "do=restart") + "\">Restart</a>");
+        WISP_HAVE_DAWN ? "<a class=\"btn\" href=\"" + act("settings", "do=webgpu_test") + "\">" + std::string(tr("Run it")) + "</a>" : std::string("<span class=\"dim\">" + std::string(tr("Not in this build")) + "</span>"));
+    row("restart", tr("Restart OrbisWeb"), g_restart_wanted ? "<span class=\"when\">" + std::string(tr("Settings changed that apply after a restart")) + "</span>" : "",
+        "<a class=\"btn" + std::string(g_restart_wanted ? " on" : "") + "\" href=\"" + act("settings", "do=restart") + "\">" + std::string(tr("Restart")) + "</a>");
     body += "</div>";
     body += WASM_CHECK;
     return page_html("settings", "Settings", body, notice, acted);
@@ -643,8 +644,8 @@ std::string history_html(const std::map<std::string, std::string> &q, const std:
     std::string lower = search;
     std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
     std::string body = "<form action=\"orbisweb://history\" method=\"get\"><input type=\"search\" name=\"q\" placeholder=\"Search history\" value=\"" + esc(search) +
-                       "\"><button class=\"btn\" type=\"submit\">Search</button>" + (search.empty() ? "" : "<a class=\"btn\" href=\"orbisweb://history\">All</a>") +
-                       "<a class=\"btn danger\" href=\"" + act("history", "do=ask_clear") + "\">Clear browsing history</a></form>";
+                       "\"><button class=\"btn\" type=\"submit\">" + std::string(tr("Search")) + "</button>" + (search.empty() ? "" : "<a class=\"btn\" href=\"orbisweb://history\">" + std::string(tr("All")) + "</a>") +
+                       "<a class=\"btn danger\" href=\"" + act("history", "do=ask_clear") + "\">" + std::string(tr("Clear browsing history")) + "</a></form>";
     const std::string today = day_of(time(nullptr)), yesterday = day_of(time(nullptr) - 86400);
     std::string day;
     size_t shown = 0, matched = 0;
@@ -727,7 +728,7 @@ std::string bookmarks_html(const std::string &notice, bool acted)
     load_bookmarks();
     std::string body = "<form action=\"orbisweb://bookmarks\" method=\"get\"><input type=\"hidden\" name=\"do\" value=\"add\"><input type=\"hidden\" name=\"t\" value=\"" +
                        g_token + "\"><input type=\"url\" name=\"uri\" placeholder=\"An address to bookmark\"><input type=\"text\" name=\"title\" placeholder=\"Its name\" style=\"width:300px\">"
-                       "<button class=\"btn\" type=\"submit\">Add</button></form>";
+                       "<button class=\"btn\" type=\"submit\">" + std::string(tr("Add")) + "</button></form>";
     body += "<p class=\"dim\">OPTIONS &gt; Add bookmark adds the page on show.</p>";
     if (bookmarks.empty())
         body += "<p class=\"empty\">No bookmarks yet.</p>";
@@ -767,9 +768,9 @@ void cookies_render(CookiesJob *job, GList *cookies)
     for (const Choice &c : entry_for("cookies")->choices)
         buttons += std::string("<a class=\"btn") + (policy == c.value ? " on" : "") + "\" href=\"" + act("cookies", std::string("do=set&value=") + c.value) +
                    "\">" + esc(tr(c.label)) + "</a>";
-    body += "<div class=\"card\"><div class=\"row\"><div class=\"what\"><div class=\"name\">Cookies sites may keep</div></div><div class=\"btns\">" + buttons +
-            "</div></div><div class=\"row\"><div class=\"what\"><div class=\"name\">Everything below</div></div><div class=\"btns\"><a class=\"btn danger\" href=\"" +
-            act("cookies", "do=ask_clear&what=cookies") + "\">Remove all cookies</a><a class=\"btn danger\" href=\"" + act("cookies", "do=ask_clear&what=all") +
+    body += "<div class=\"card\"><div class=\"row\"><div class=\"what\"><div class=\"name\">" + std::string(tr("Cookies sites may keep")) + "</div></div><div class=\"btns\">" + buttons +
+            "</div></div><div class=\"row\"><div class=\"what\"><div class=\"name\">" + std::string(tr("Everything below")) + "</div></div><div class=\"btns\"><a class=\"btn danger\" href=\"" +
+            act("cookies", "do=ask_clear&what=cookies") + "\">" + std::string(tr("Remove all cookies")) + "</a><a class=\"btn danger\" href=\"" + act("cookies", "do=ask_clear&what=all") +
             "\">Remove all site data and the cache</a></div></div></div>";
     // the cookies by site: the site whose name ends the cookie's domain
     std::map<std::string, std::vector<std::string>> names;
@@ -821,7 +822,7 @@ void cookies_render(CookiesJob *job, GList *cookies)
         }
         body += "<div class=\"row\"><div class=\"what\"><div class=\"name\">" + esc(name) + "</div><div>" + badges + "</div>" +
                 (cookie_names.empty() ? std::string() : "<div class=\"desc\">" + cookie_names + "</div>") + "</div><div class=\"btns\"><a class=\"btn\" href=\"" +
-                esc(act("cookies", "do=remove&site=" + url_escape(name))) + "\">Remove</a></div></div>";
+                esc(act("cookies", "do=remove&site=" + url_escape(name))) + "\">" + std::string(tr("Remove")) + "</a></div></div>";
     }
     if (!sites.empty())
         body += "</div>";
@@ -873,7 +874,7 @@ void cookies_serve(WebKitURISchemeRequest *request, const std::map<std::string, 
         job->acted = false;   // (the question's own address: its answer acts)
         job->notice = notice_html(std::string(all ? "Remove every site's cookies, storage, databases and the cache?" : "Remove every site's cookies?") +
                                   " Sites you're signed in to will sign you out. <a class=\"btn danger\" href=\"" + act("cookies", std::string("do=clear&what=") + (all ? "all" : "cookies")) +
-                                  "\">Remove</a> <a class=\"btn\" href=\"orbisweb://cookies\">Cancel</a>", true);
+                                  "\">" + std::string(tr("Remove")) + "</a> <a class=\"btn\" href=\"orbisweb://cookies\">" + std::string(tr("Cancel")) + "</a>", true);
         cookies_fetch(job);
     } else if (what == "clear") {
         const bool all = get("what") == "all";
@@ -931,6 +932,8 @@ void init(const Host &host)
 
 void note_visit(const std::string &uri)
 {
+    if (!wisp_setting_int("record_history", 1))
+        return;
     if (uri.rfind("http://", 0) != 0 && uri.rfind("https://", 0) != 0)
         return;
     load_history();
@@ -948,6 +951,8 @@ void note_visit(const std::string &uri)
 
 void note_title(const std::string &uri, const std::string &title)
 {
+    if (!wisp_setting_int("record_history", 1))
+        return;
     if (title.empty() || !history_loaded)
         return;
     for (size_t n = 0; n < history.size() && n < 50; n++) {
@@ -1082,7 +1087,7 @@ bool serve(WebKitURISchemeRequest *request, const std::string &page, const std::
         } else if (what == "ask_clear") {
             acted = false;
             notice = notice_html("Clear the history, every cookie, every site's data and the cache? Sites you're signed in to will sign you out. <a class=\"btn danger\" href=\"" +
-                                 act("settings", "do=clear") + "\">Clear</a> <a class=\"btn\" href=\"orbisweb://settings\">Cancel</a>", true);
+                                 act("settings", "do=clear") + "\">" + std::string(tr("Clear")) + "</a> <a class=\"btn\" href=\"orbisweb://settings\">" + std::string(tr("Cancel")) + "</a>", true);
         } else if (what == "clear") {
             load_history();
             history.clear();
@@ -1098,7 +1103,7 @@ bool serve(WebKitURISchemeRequest *request, const std::string &page, const std::
         if (what == "ask_clear") {
             acted = false;
             notice = notice_html("Clear the whole browsing history? <a class=\"btn danger\" href=\"" + act("history", "do=clear") +
-                                 "\">Clear</a> <a class=\"btn\" href=\"orbisweb://history\">Cancel</a>", true);
+                                 "\">" + std::string(tr("Clear")) + "</a> <a class=\"btn\" href=\"orbisweb://history\">" + std::string(tr("Cancel")) + "</a>", true);
         } else if (what == "clear") {
             load_history();
             history.clear();
