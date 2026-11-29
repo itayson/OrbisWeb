@@ -25,12 +25,9 @@ if [ ! -s "$OPENORBIS/lib/crt1.o" ]; then
   curl --fail --location --retry 3 --output "$archive.part" "$url"
   mv "$archive.part" "$archive"
   sha256sum "$archive" | tee "$PSB/logs/pacbrew-sha256.txt"
-  # The historical release has no published SHA256. Allow a verified digest to be pinned.
-  if [ -n "${PACBREW_SHA256:-}" ]; then
-    printf '%s  %s\n' "$PACBREW_SHA256" "$archive" | sha256sum -c -
-  else
-    echo "WARNING: release tag pinned; archive digest not independently pinned yet."
-  fi
+  # Digest observed in CI run 46264054441 from the fixed upstream release URL.
+  # This is a content pin, not independent signature verification.
+  printf '%s  %s\n' 38ab724d12a681fa905a0e917041432210da83c8c1e59ecb8415b382afd38954 "$archive" | sha256sum -c -
   # Extract into a temporary unprivileged directory and locate the SDK from its crt1.o.
   stage="$(mktemp -d)"
   tar -xJf "$archive" -C "$stage" --no-same-owner --no-same-permissions
@@ -56,6 +53,7 @@ for prefix in /opt/pacbrew/ps4/portlibs "$OPENORBIS/usr"; do
   done
 done
 # Build the exact libc++ version used upstream instead of substituting the host C++ library.
+chmod +x "$HOME/ps4-kit/toolchain/prepare-sysroot.sh" "$HOME/ps4-kit/toolchain/ucontext-overlay.sh"
 bash "$HOME/ps4-kit/toolchain/build-libcxx.sh" 2>&1 | tee "$PSB/logs/libcxx.log"
 test -s "$PS4_SYSROOT/lib/libc++.a"
 test -s "$PS4_SYSROOT/lib/libc++abi.a"
