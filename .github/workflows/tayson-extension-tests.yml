@@ -1,0 +1,21 @@
+name: TaySon extension tests
+on:
+  push:
+    branches: ['tayson/**']
+  pull_request:
+    paths:
+      - 'app/src/ui/ext/**'
+      - 'tests/extensions/**'
+      - '.github/workflows/tayson-extension-tests.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install host dependencies
+        run: sudo apt-get update && sudo apt-get install -y g++ zlib1g-dev libssl-dev
+      - name: Test actual extension unpacker
+        run: python3 tests/extensions/test_packages.py
