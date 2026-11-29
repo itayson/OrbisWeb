@@ -2814,7 +2814,7 @@ void draw_files(Canvas &c) {
             c.fill_round_rect(r.x, r.y, r.w, r.h, 5, HOVER);
         draw_icon(c, b.icon, r.x + (b.label ? 20.f : r.w / 2.f), r.y + r.h / 2.f, 18);
         if (b.label)
-            c.text(r.x + 38, r.y + r.h / 2 + 5, i18n::tr(b.label.c_str()), 14, TEXT);
+            c.text(r.x + 38, r.y + r.h / 2 + 5, i18n::tr(b.label), 14, TEXT);
         if (!enabled)
             fade(c, r, WINDOW_BG);
     }
