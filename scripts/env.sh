@@ -46,6 +46,10 @@ export WISP_CFLAGS="${WISP_CFLAGS_LIST[*]} -U__FreeBSD__"
 export WISP_CXXFLAGS="-nostdinc++ -isystem $PS4_SYSROOT/include/c++/v1 ${WISP_CFLAGS_LIST[*]}"
 # Link line for configure test programs (ld.lld directly, as the kit's CMake toolchain links).
 export WISP_LINK_PRE="-fuse-ld=/usr/bin/ld.lld-$CLANG_VER -nostdlib -Wl,-m,elf_x86_64 -Wl,-pie -Wl,--eh-frame-hdr -Wl,--script,$OPENORBIS/link.x -L$OPENORBIS/lib -L$WISP_SYSROOT/lib -L$PS4_SYSROOT/lib $OPENORBIS/lib/crt1.o"
+# Optional target compatibility object, linked explicitly before static archives.
+if [ -s "$PS4_SYSROOT/lib/ps4-inet-aton.o" ]; then
+    WISP_LINK_PRE+=" $PS4_SYSROOT/lib/ps4-inet-aton.o"
+fi
 export WISP_LINK_POST="$WISP_NOLINUX -lkernel -lc -lclang_rt.builtins-x86_64 -lSceLibcInternal -lSceNet"
 export WISP_LINK_POST_CXX="$WISP_LINK_POST $PS4_SYSROOT/lib/libc++.a $PS4_SYSROOT/lib/libc++abi.a $OPENORBIS/lib/libunwind.a"
 

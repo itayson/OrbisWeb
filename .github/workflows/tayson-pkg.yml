@@ -1,0 +1,46 @@
+name: TaySon PS4 PKG
+on:
+  push:
+    branches: ['tayson/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check build script syntax
+        run: bash -n scripts/tayson-build-pkg.sh && bash -n scripts/setup-tree.sh
+      - name: Inventory missing PS4 build dependencies
+        run: |
+          set +e
+          bash scripts/tayson-build-pkg.sh --check > preflight.txt 2>&1
+          code=$?
+          set -e
+          cat preflight.txt
+          if [ "$code" -ne 0 ]; then
+            echo "::warning::Hosted runner lacks the PS4 toolchain; no PKG was built."
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ps4-preflight
+          path: preflight.txt
+  pkg:
+    # Explicit opt-in for trusted branch pushes only. Never run PR code on a self-hosted runner.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/tayson/1.01-dev' && vars.TAYSON_PS4_RUNNER_READY == 'true'
+    runs-on: [self-hosted, linux, x64, orbisweb-ps4]
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify prerequisites and build PKG
+        run: bash scripts/tayson-build-pkg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TaySon-OrbisWeb-01.01-PKG
+          path: |
+            out/OrbisWeb-v01.01.pkg
+            out/OrbisWeb-v01.01.pkg.sha256
+          if-no-files-found: error

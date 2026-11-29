@@ -176,8 +176,16 @@ b_freetype() {
         -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_BZIP2=ON
 }
 b_icu() {  # ICU 77.1 (PSChrome's source and host build: the host tools a cross build needs)
-    [ -d "$S/icu" ] || cp -a "$HOME/pschrome-build/src/icu" "$S/icu"
-    local host="$HOME/pschrome-build/build/icu-host"
+    if [ ! -d "$S/icu" ]; then
+        [ -d "$HOME/pschrome-build/src/icu" ] || { echo "Run scripts/tayson-fetch-sources.sh first" >&2; return 1; }
+        cp -a "$HOME/pschrome-build/src/icu" "$S/icu"
+    fi
+    local host="${WISP_ICU_HOST:-$WB/build/icu-host}"
+    if [ ! -x "$host/bin/icupkg" ]; then
+        mkdir -p "$host"
+        (cd "$host"; env -u CFLAGS -u CXXFLAGS -u CPPFLAGS -u LDFLAGS -u LIBS -u PKG_CONFIG_LIBDIR -u PKG_CONFIG_SYSROOT_DIR CC=gcc CXX=g++ "$S/icu/source/runConfigureICU" Linux --disable-tests --disable-samples --disable-extras
+        make -j"$WISP_JOBS")
+    fi
     [ -x "$host/bin/icupkg" ] || { echo "no ICU host build at $host" >&2; return 1; }
     # (ICU's own version renaming stays on: --disable-renaming builds plain names, but the installed
     # headers still ask for utext_close_77 and the like, so every user of ICU failed to link)
@@ -192,6 +200,18 @@ b_harfbuzz() {
 }
 b_fontconfig() {
     unpack fontconfig-2.16.0.tar.xz fontconfig
+    # Meson finds getprogname in the target libraries, but OpenOrbis omits its declaration.
+    python3 - "$S/fontconfig/src/fcdefault.c" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1])
+s = p.read_text()
+old = "#elif defined (HAVE_GETPROGNAME)"
+new = old + "\n#if defined(__PS4__)\n        extern const char *getprogname(void);\n#endif"
+if new not in s:
+    if s.count(old) != 1:
+        raise SystemExit("Unexpected Fontconfig getprogname branch")
+    p.write_text(s.replace(old, new, 1))
+PY
     ms fontconfig "$S/fontconfig" -Ddoc=disabled -Dtests=disabled -Dtools=disabled -Dcache-build=disabled \
         -Dnls=disabled -Dxml-backend=expat
 }

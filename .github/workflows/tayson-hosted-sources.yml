@@ -1,0 +1,37 @@
+name: TaySon hosted PS4 sources
+on:
+  push:
+    branches: ['tayson/1.01-dev']
+    paths:
+      - 'scripts/tayson-fetch-sources.sh'
+      - '.github/workflows/tayson-hosted-sources.yml'
+      - 'patches/webkit/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/tayson-fetch-sources.sh'
+      - '.github/workflows/tayson-hosted-sources.yml'
+      - 'patches/webkit/**'
+permissions:
+  contents: read
+concurrency:
+  group: ps4-sources-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  sources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check source preparation syntax
+        run: bash -n scripts/tayson-fetch-sources.sh scripts/build-deps.sh
+      - name: Fetch and patch upstream source
+        run: bash scripts/tayson-fetch-sources.sh
+      - name: Collect source digests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps4-source-digests
+          path: ~/wisp-build/logs/source-sha256.txt
+          if-no-files-found: warn
+          retention-days: 2

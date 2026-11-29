@@ -7,6 +7,7 @@
 // their options) and its control files beside each file (what parts are done); the finished ones are
 // in a history file of Wisp's own.
 #include "dm.h"
+#include "../i18n.h"
 
 #include "../../common/wisp.h"
 
@@ -739,7 +740,7 @@ int bar_button_x(Canvas *c, int i, int &width)
 {
     int x = 330;
     for (int k = 0; k <= i; k++) {
-        const int tw = (c ? c->text_width(BAR_BUTTONS[k], 19, Weight::Bold) : static_cast<int>(strlen(BAR_BUTTONS[k])) * 10) + 40;
+        const int tw = (c ? c->text_width(i18n::tr(BAR_BUTTONS[k]), 19, Weight::Bold) : static_cast<int>(strlen(i18n::tr(BAR_BUTTONS[k]))) * 10) + 40;
         if (k == i) {
             width = tw;
             return x;
@@ -957,8 +958,8 @@ void draw_chooser(Canvas &c)
     C.y = (P.h - C.h) / 2;
     c.fill_rect(0, 0, P.w, P.h, rgb(0x000000, 0x90));
     c.fill_round_rect(C.x, C.y, C.w, C.h, 16, rgb(0x2b2c30));
-    c.text(C.x + 32, C.y + 52, "Where downloads go", 25, TEXT, Weight::Bold, C.w - 64);
-    c.text(C.x + 32, C.y + 90, C.folder.empty() ? "The places: open one, then choose a folder in it (or the place itself)" : C.folder,
+    c.text(C.x + 32, C.y + 52, i18n::tr("Where downloads go"), 25, TEXT, Weight::Bold, C.w - 64);
+    c.text(C.x + 32, C.y + 90, C.folder.empty() ? i18n::tr("The places: open one, then choose a folder in it (or the place itself)") : C.folder,
         19, C.folder.empty() ? DIM : ACCENT, Weight::Regular, C.w - 64);
     C.list_y = 112;
     const int foot = C.h - CHOOSER_FOOT_H;
@@ -987,7 +988,7 @@ void draw_chooser(Canvas &c)
         c.text(C.x + 76, top + CHOOSER_ROW_H / 2 + 8, e.name, 21, e.up ? DIM : TEXT, Weight::Regular, C.w - 76 - 48);
     }
     if (!C.folder.empty() && n <= 1)
-        c.text(C.x + 76, C.y + C.list_y + CHOOSER_ROW_H + 30, "No folders in here: Select this folder takes it as it is", 19, DIM);
+        c.text(C.x + 76, C.y + C.list_y + CHOOSER_ROW_H + 30, i18n::tr("No folders in here: Select this folder takes it as it is"), 19, DIM);
     // the foot: what went wrong (else where downloads go now), the buttons, the controller's keys
     c.fill_rect(C.x + 16, C.y + foot, C.w - 32, 1, rgb(0x3c4043));
     if (!C.message.empty())
@@ -998,14 +999,14 @@ void draw_chooser(Canvas &c)
     int bx = C.x + 32;
     for (int b = 0; b < 3; b++) {
         const bool enabled = b == 2 || !C.folder.empty();
-        C.bw[b] = c.text_width(CHOOSER_BUTTONS[b], 19, Weight::Bold) + 48;
+        C.bw[b] = c.text_width(i18n::tr(CHOOSER_BUTTONS[b]), 19, Weight::Bold) + 48;
         C.bx[b] = bx;
         const bool hot = C.hover_button == b && enabled;
         c.fill_round_rect(bx, C.by, C.bw[b], 44, 22, b == 0 && enabled ? (hot ? rgb(0xaecbfa) : ACCENT) : (hot ? HOVER : ROW_ON));
-        c.text_centered(bx + C.bw[b] / 2, C.by + 29, CHOOSER_BUTTONS[b], 19, !enabled ? rgb(0x5f6368) : b == 0 ? rgb(0x0b1a33) : TEXT, Weight::Bold);
+        c.text_centered(bx + C.bw[b] / 2, C.by + 29, i18n::tr(CHOOSER_BUTTONS[b]), 19, !enabled ? rgb(0x5f6368) : b == 0 ? rgb(0x0b1a33) : TEXT, Weight::Bold);
         bx += C.bw[b] + 14;
     }
-    c.text(C.x + 32, C.y + C.h - 18, "Cross: open   Circle: up a folder   Square: select this folder   Triangle: new folder   OPTIONS: cancel",
+    c.text(C.x + 32, C.y + C.h - 18, i18n::tr("Cross: open   Circle: up a folder   Square: select this folder   Triangle: new folder   OPTIONS: cancel"),
         17, DIM, Weight::Regular, C.w - 64);
 }
 
@@ -1352,11 +1353,11 @@ void draw(Canvas &c)
     P.dirty = false;
     c.fill_rect(0, 0, P.w, P.h, BG);
     // the top bar: the title, the totals, the buttons
-    c.text(LIST_X, 62, "Downloads", 30, TEXT, Weight::Bold);
+    c.text(LIST_X, 62, i18n::tr("Downloads"), 30, TEXT, Weight::Bold);
     for (int i = 0; i < BAR_LINE1; i++) {
         bar_xs[i] = bar_button_x(&c, i, bar_widths[i]);
         c.fill_round_rect(bar_xs[i], 28, bar_widths[i], 44, 22, P.hover_bar == i ? HOVER : ROW_ON);
-        c.text_centered(bar_xs[i] + bar_widths[i] / 2, 57, BAR_BUTTONS[i], 19, i == 0 ? ACCENT : TEXT, Weight::Bold);
+        c.text_centered(bar_xs[i] + bar_widths[i] / 2, 57, i18n::tr(BAR_BUTTONS[i]), 19, i == 0 ? ACCENT : TEXT, Weight::Bold);
     }
     // the second line: where downloads go (the folder chosen; Downloads while that one can't be had),
     // and Change the folder
@@ -1364,14 +1365,14 @@ void draw(Canvas &c)
         bool missing = false;
         const std::string folder = wisp_download_folder(&missing);
         const std::string where = missing ? wisp_download_folder_chosen() + " isn't there (a USB drive out?): they go to " + folder : folder;
-        const int label_w = c.text(LIST_X, BAR2_Y + 26, "Downloads go to", 18, DIM);
+        const int label_w = c.text(LIST_X, BAR2_Y + 26, i18n::tr("Downloads go to"), 18, DIM);
         const int where_x = LIST_X + label_w + 10;
-        bar_widths[BAR_LINE1] = c.text_width(BAR_BUTTONS[BAR_LINE1], 17, Weight::Bold) + 36;
+        bar_widths[BAR_LINE1] = c.text_width(i18n::tr(BAR_BUTTONS[BAR_LINE1]), 17, Weight::Bold) + 36;
         const int room = std::max(100, P.w - where_x - bar_widths[BAR_LINE1] - 64);
         const int where_w = c.text(where_x, BAR2_Y + 26, where, 18, missing ? WARN : TEXT, Weight::Bold, room);
         bar_xs[BAR_LINE1] = where_x + std::min(where_w, room) + 20;
         c.fill_round_rect(bar_xs[BAR_LINE1], BAR2_Y, bar_widths[BAR_LINE1], BAR2_H, BAR2_H / 2, P.hover_bar == BAR_LINE1 ? HOVER : ROW_ON);
-        c.text_centered(bar_xs[BAR_LINE1] + bar_widths[BAR_LINE1] / 2, BAR2_Y + 25, BAR_BUTTONS[BAR_LINE1], 17, ACCENT, Weight::Bold);
+        c.text_centered(bar_xs[BAR_LINE1] + bar_widths[BAR_LINE1] / 2, BAR2_Y + 25, i18n::tr(BAR_BUTTONS[BAR_LINE1]), 17, ACCENT, Weight::Bold);
     }
     std::string totals = running() ? "down " + speed_text(P.down) + "  ·  up " + speed_text(P.up)
         : engine_failed ? "aria2 is not running: the browser downloads" : "starting aria2...";
@@ -1379,8 +1380,8 @@ void draw(Canvas &c)
     c.text(P.w - 40 - tw, 57, totals, 18, DIM);
     c.fill_rect(0, BAR_H - 2, P.w, 2, ROW);
     if (P.items.empty()) {
-        c.text_centered(P.w / 2, P.h / 2 - 10, "No downloads yet", 26, DIM, Weight::Bold);
-        c.text_centered(P.w / 2, P.h / 2 + 30, "What a page downloads comes here; Triangle (or Add a link) takes a link or a magnet link.", 18, DIM);
+        c.text_centered(P.w / 2, P.h / 2 - 10, i18n::tr("No downloads yet"), 26, DIM, Weight::Bold);
+        c.text_centered(P.w / 2, P.h / 2 + 30, i18n::tr("What a page downloads comes here; Triangle (or Add a link) takes a link or a magnet link."), 18, DIM);
         if (C.open)
             draw_chooser(c);
         return;
@@ -1418,7 +1419,7 @@ void draw(Canvas &c)
             const int bx = button_x(b);
             const bool hot = i == P.hover_row && b == P.hover_button;
             c.fill_round_rect(bx, top + 24, 116, 44, 22, hot ? HOVER : rgb(0x202124));
-            c.text_centered(bx + 58, top + 53, label, 18, b == 0 ? ACCENT : TEXT, Weight::Bold);
+            c.text_centered(bx + 58, top + 53, i18n::tr(label), 18, b == 0 ? ACCENT : TEXT, Weight::Bold);
         }
     }
     if (C.open)

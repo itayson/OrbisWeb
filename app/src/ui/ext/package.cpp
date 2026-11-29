@@ -51,45 +51,48 @@ std::string id_from_hash(const unsigned char *hash16)
     return id;
 }
 
-// protobuf: the value of field `field` (length-delimited) in [p, end), or nullptr
+// Bounded protobuf varint parsing: reject overflow and incomplete fields.
+bool read_varint(const unsigned char *&p, const unsigned char *end, uint64_t &value)
+{
+    value = 0;
+    for (unsigned shift = 0; shift < 64 && p < end; shift += 7) {
+        const unsigned char b = *p++;
+        if (shift == 63 && b > 1)
+            return false;
+        value |= static_cast<uint64_t>(b & 0x7f) << shift;
+        if (!(b & 0x80))
+            return true;
+    }
+    return false;
+}
+
 const unsigned char *proto_field(const unsigned char *p, const unsigned char *end, uint64_t field, size_t &len)
 {
     while (p < end) {
-        uint64_t key = 0;
-        int shift = 0;
-        while (p < end) {
-            const unsigned char b = *p++;
-            key |= static_cast<uint64_t>(b & 0x7f) << shift;
-            shift += 7;
-            if (!(b & 0x80))
-                break;
-        }
-        const int wire = static_cast<int>(key & 7);
-        const uint64_t number = key >> 3;
-        if (wire == 0) {
-            while (p < end && (*p++ & 0x80)) { }
-        } else if (wire == 2) {
-            uint64_t length = 0;
-            shift = 0;
-            while (p < end) {
-                const unsigned char b = *p++;
-                length |= static_cast<uint64_t>(b & 0x7f) << shift;
-                shift += 7;
-                if (!(b & 0x80))
-                    break;
-            }
-            if (length > static_cast<uint64_t>(end - p))
+        uint64_t key = 0, value = 0;
+        if (!read_varint(p, end, key) || !(key >> 3))
+            return nullptr;
+        switch (key & 7) {
+        case 0:
+            if (!read_varint(p, end, value)) return nullptr;
+            break;
+        case 2:
+            if (!read_varint(p, end, value) || value > static_cast<uint64_t>(end - p))
                 return nullptr;
-            if (number == field) {
-                len = static_cast<size_t>(length);
+            if ((key >> 3) == field) {
+                len = static_cast<size_t>(value);
                 return p;
             }
-            p += length;
-        } else if (wire == 5) {
-            p += 4;
-        } else if (wire == 1) {
-            p += 8;
-        } else {
+            p += static_cast<size_t>(value);
+            break;
+        case 5:
+        case 1: {
+            const size_t count = (key & 7) == 5 ? 4 : 8;
+            if (static_cast<size_t>(end - p) < count) return nullptr;
+            p += count;
+            break;
+        }
+        default:
             return nullptr;
         }
     }
@@ -110,7 +113,7 @@ bool make_dirs(const std::string &path)
 
 bool safe_name(const std::string &name)
 {
-    if (name.empty() || name[0] == '/' || name.find('\\') != std::string::npos)
+    if (name.empty() || name[0] == '/' || name.find('\0') != std::string::npos || name.find('\\') != std::string::npos)
         return false;
     size_t start = 0;
     while (start <= name.size()) {
@@ -178,7 +181,7 @@ Unpacked unpack_package(const std::string &path, const std::string &folder)
     const size_t size = data.size() - zip;
     size_t eocd = std::string::npos;
     for (size_t i = size >= 22 ? size - 22 : 0; i + 22 <= size; i--) {
-        if (le32(base + i) == 0x06054b50) {
+        if (le32(base + i) == 0x06054b50 && le16(base + i + 20) == size - i - 22) {
             eocd = i;
             break;
         }
@@ -191,32 +194,54 @@ Unpacked unpack_package(const std::string &path, const std::string &folder)
     }
     const uint16_t count = le16(base + eocd + 10);
     size_t dir = le32(base + eocd + 16);
+    const size_t dir_size = le32(base + eocd + 12);
+    if (le16(base + eocd + 4) || le16(base + eocd + 6) || le16(base + eocd + 8) != count || dir > eocd || dir_size > eocd - dir) {
+        result.error = "a broken zip directory";
+        return result;
+    }
+    const size_t dir_end = dir + dir_size;
     if (!make_dirs(folder)) {
         result.error = "the folder " + folder + " could not be made";
         return result;
     }
     for (uint16_t n = 0; n < count; n++) {
-        if (dir + 46 > size || le32(base + dir) != 0x02014b50) {
+        if (dir > dir_end || dir_end - dir < 46 || le32(base + dir) != 0x02014b50) {
             result.error = "a broken zip directory";
             return result;
         }
+        if (le16(base + dir + 8) & 1) {
+            result.error = "encrypted extension entries are unsupported";
+            return result;
+        }
         const uint16_t method = le16(base + dir + 10);
+        const uint32_t expected_crc = le32(base + dir + 16);
         const uint32_t packed = le32(base + dir + 20), plain = le32(base + dir + 24);
         const uint16_t name_len = le16(base + dir + 28), extra_len = le16(base + dir + 30), comment_len = le16(base + dir + 32);
         const uint32_t local = le32(base + dir + 42);
+        const size_t entry_size = 46 + static_cast<size_t>(name_len) + extra_len + comment_len;
+        if (entry_size > dir_end - dir) {
+            result.error = "a truncated zip directory entry";
+            return result;
+        }
         const std::string name(reinterpret_cast<const char *>(base + dir + 46), name_len);
-        dir += 46 + static_cast<size_t>(name_len) + extra_len + comment_len;
+        dir += entry_size;
         if (!safe_name(name)) {
             result.error = "a file name that leaves the folder: " + name;
             return result;
         }
         const std::string out = folder + "/" + name;
         if (name.back() == '/') {
-            make_dirs(out.substr(0, out.size() - 1));
+            if (!make_dirs(out.substr(0, out.size() - 1))) {
+                result.error = "could not create " + out;
+                return result;
+            }
             continue;
         }
         const size_t slash = out.find_last_of('/');
-        make_dirs(out.substr(0, slash));
+        if (!make_dirs(out.substr(0, slash))) {
+            result.error = "could not create the parent folder: " + out;
+            return result;
+        }
         if (local + 30 > size || le32(base + local) != 0x04034b50) {
             result.error = "a broken zip entry: " + name;
             return result;
@@ -226,9 +251,19 @@ Unpacked unpack_package(const std::string &path, const std::string &folder)
             result.error = "a truncated zip entry: " + name;
             return result;
         }
+        // Bound the allocation before trusting the archive's declared uncompressed size.
+        if (plain > (128u << 20) || result.bytes > (256u << 20) - plain) {
+            result.error = "an extension exceeds the extraction size limit: " + name;
+            return result;
+        }
         std::vector<unsigned char> content(plain);
         if (method == 0) {
-            memcpy(content.data(), base + start, plain);
+            if (packed != plain) {
+                result.error = "a damaged stored zip entry: " + name;
+                return result;
+            }
+            if (plain)
+                memcpy(content.data(), base + start, plain);
         } else if (method == 8) {
             z_stream z {};
             if (inflateInit2(&z, -MAX_WBITS) != Z_OK) {
@@ -237,16 +272,27 @@ Unpacked unpack_package(const std::string &path, const std::string &folder)
             }
             z.next_in = const_cast<unsigned char *>(base + start);
             z.avail_in = packed;
-            z.next_out = content.data();
-            z.avail_out = plain;
+            // A valid empty DEFLATE stream still needs a non-null output buffer and space.
+            // Do not skip validation or synthesize content: AdGuard ships empty redirect resources.
+            unsigned char dummy = 0;
+            z.next_out = plain ? content.data() : &dummy;
+            z.avail_out = plain ? plain : 1;
             const int ret = inflate(&z, Z_FINISH);
+            const bool valid = ret == Z_STREAM_END && z.total_out == plain && z.total_in == packed;
             inflateEnd(&z);
-            if (ret != Z_STREAM_END) {
+            if (!valid) {
                 result.error = "a damaged zip entry: " + name;
                 return result;
             }
         } else {
             result.error = "an unsupported compression in " + name;
+            return result;
+        }
+        uLong actual_crc = crc32(0L, Z_NULL, 0);
+        if (plain)
+            actual_crc = crc32(actual_crc, content.data(), plain);
+        if (actual_crc != expected_crc) {
+            result.error = "a zip entry failed its CRC32 check: " + name;
             return result;
         }
         FILE *f = fopen(out.c_str(), "wb");
@@ -256,7 +302,10 @@ Unpacked unpack_package(const std::string &path, const std::string &folder)
             result.error = "could not write " + out;
             return result;
         }
-        fclose(f);
+        if (fclose(f) != 0) {
+            result.error = "could not finish writing " + out;
+            return result;
+        }
         result.files++;
         result.bytes += plain;
     }

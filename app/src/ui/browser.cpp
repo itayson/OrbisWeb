@@ -19,6 +19,7 @@
 // A page that reads gamepads (v00.30) gets the controller as a PC browser's standard gamepad: then the
 // controller drives none of the above until the touch pad's button is held a second (gamepad_frame).
 #include "browser.h"
+#include "i18n.h"
 
 #include "../common/wisp.h"
 #include "cursor.h"
@@ -905,7 +906,7 @@ void restore_fallbacks()
         wisp_setting_remove(key);
         wisp_setting_remove(mark.c_str());
         if (!strcmp(key, "rendering"))
-            toast("Drawing is on the GPU again (CPU + GPU): it fell back to the CPU last time");
+            toast(i18n::tr("Drawing is on the GPU again (CPU + GPU): it fell back to the CPU last time"));
     }
 }
 
@@ -930,7 +931,7 @@ void on_crashed(WebKitWebView *view, WebKitWebProcessTerminationReason reason, g
     }
     if (i >= 0)
         S.tabs[i].crashed = true;
-    toast("The page stopped working. Press Cross on it to reload.");
+    toast(i18n::tr("The page stopped working. Press Cross on it to reload."));
     // A web process that keeps ending (twice within a minute) takes one thing away for the rest of the
     // run, in turn: the concurrent collector (v00.33), GPU drawing (the next web process is wisp-web.bin:
     // the handoff reads the setting at each start, and it draws on the CPU whatever the settings say,
@@ -970,20 +971,20 @@ void on_crashed(WebKitWebView *view, WebKitWebProcessTerminationReason reason, g
         ends = 0;   // (each turn below needs two more)
         set_fallback("concurrent_gc", "0");
         wisp_log("gc: the web process ended twice within a minute with the concurrent collector on: the next one collects on its JavaScript thread (until OrbisWeb starts again)");
-        toast("The page stopped twice: the concurrent garbage collector is off until OrbisWeb starts again. Press Cross to reload.");
+        toast(i18n::tr("The page stopped twice: the concurrent garbage collector is off until OrbisWeb starts again. Press Cross to reload."));
     } else if (S.gpu_rendering && !switched) {
         switched = true;
         ends = 0;
         set_fallback("rendering", "cpu");
         wisp_log("gpu: the web process ended twice within a minute: rendering=cpu, the next web process draws on the CPU (until OrbisWeb starts again)");
-        toast("Drawing with the GPU stopped the page twice: CPU drawing until OrbisWeb starts again. Press Cross to reload.");
+        toast(i18n::tr("Drawing with the GPU stopped the page twice: CPU drawing until OrbisWeb starts again. Press Cross to reload."));
     } else if (!jit_switched && WISP_HAVE_JIT && wisp_setting_int("jit", 1)) {
         // then the JIT (v00.27): the next web process runs JavaScript on the LLInt (it reads jit as it starts)
         jit_switched = true;
         ends = 0;
         set_fallback("jit", "0");
         wisp_log("jit: the web process ended twice within a minute with the JIT on: jit=0, the next web process runs JavaScript on the LLInt (until OrbisWeb starts again)");
-        toast("The page stopped twice with the JavaScript JIT on: the interpreter until OrbisWeb starts again. Press Cross to reload.");
+        toast(i18n::tr("The page stopped twice with the JavaScript JIT on: the interpreter until OrbisWeb starts again. Press Cross to reload."));
     }
 }
 
@@ -1027,7 +1028,7 @@ void hung_page_check()
     // (v00.34) a game's first load holds the page this long too (the kart game: 12 s and more), and a reload
     // then starts it all over: wait first
     if (restart_hung_pages())
-        toast("The page is busy (a game loading?): give it time; Reload (F5) starts it again");
+        toast(i18n::tr("The page is busy (a game loading?): give it time; Reload (F5) starts it again"));
 }
 
 // The web process stopped answering: end it, wait until it is gone (two web processes would not fit in
@@ -1047,7 +1048,7 @@ void restart_web_process(WebKitWebView *view, const std::string &uri)
         set_fallback("concurrent_gc", "0");
         wisp_log("gc: the web process stopped answering twice with the concurrent collector on: the next one collects on its JavaScript thread (until OrbisWeb starts again)");
     }
-    toast("The page was not answering: starting it again");
+    toast(i18n::tr("The page was not answering: starting it again"));
     struct Pending {
         WebKitWebView *view;
         std::string uri;
@@ -1154,9 +1155,9 @@ gboolean on_decide_policy(WebKitWebView *view, WebKitPolicyDecision *decision, W
             webkit_policy_decision_ignore(decision);
             if (dm::running()) {
                 dm::add(uri, {}, "");
-                toast("Downloading a magnet link (OPTIONS > Downloads)");
+                toast(i18n::tr("Downloading a magnet link (OPTIONS > Downloads)"));
             } else {
-                toast("Magnet links need the download manager (it is off or did not start)");
+                toast(i18n::tr("Magnet links need the download manager (it is off or did not start)"));
             }
             return TRUE;
         }
@@ -1994,7 +1995,7 @@ void switch_game_mode_by_hand(const char *how)
         return;
     }
     if (!tab) {
-        toast("Only a web page can have the controller");
+        toast(i18n::tr("Only a web page can have the controller"));
         return;
     }
     if (!platform_gamepads_in_use()) {
@@ -2019,7 +2020,7 @@ void on_gamepads_in_use(bool in_use)
     if (!in_use) {
         if (S.game_mode && !S.keys_mode) {   // (the keyboard mode is for pages that read none)
             set_game_mode(false, "no page reads gamepads");
-            toast("The controller moves the pointer again");
+            toast(i18n::tr("The controller moves the pointer again"));
         }
         return;
     }
@@ -2337,7 +2338,7 @@ gboolean on_enter_fullscreen(WebKitWebView *view, gpointer)
     if (tab && tab->view == view) {
         wisp_log("a page went fullscreen: the toolbar steps aside");
         page_fullscreen(view, true);
-        toast("Full screen: Circle or Esc leaves it");
+        toast(i18n::tr("Full screen: Circle or Esc leaves it"));
     }
     return FALSE;   // (WebKit then asks the view's toplevel, which says it is fullscreen)
 }
@@ -2477,7 +2478,7 @@ void on_download_finished(WebKitDownload *download, gpointer)
         d->done = true;
         if (d->install) {
             const std::string error = ext::install(d->path);
-            toast(error.empty() ? "Extension installed: see OPTIONS > Extensions" : "The extension could not be installed: " + error);
+            toast(error.empty() ? i18n::tr("Extension installed: see OPTIONS > Extensions") : std::string(i18n::tr("The extension could not be installed: ")) + error);
             S.ext_buttons_dirty = S.toolbar_dirty = true;
         } else {
             toast("Downloaded " + d->name + " (OPTIONS > Files)");
@@ -2495,7 +2496,7 @@ void add_from_store()
     if (download) {
         g_object_set_data(G_OBJECT(download), "wisp-install", GINT_TO_POINTER(1));
         g_object_unref(download);
-        toast("Getting the extension...");
+        toast(i18n::tr("Getting the extension..."));
     }
 }
 
@@ -2840,7 +2841,7 @@ void draw_toolbar(int hover)
         if (S.edit_all && !shown.empty())
             c.fill_rect(tx - 2, cy - 17, std::min(room, c.text_width(shown, 22)) + 4, 34, rgb(0x3b5ea8));
         if (shown.empty() && S.edit_all)
-            c.text(tx, cy + 8, "Search or type an address", 22, DIM);
+            c.text(tx, cy + 8, i18n::tr("Search or type an address"), 22, DIM);
         else
             c.text(tx, cy + 8, shown, 22, TEXT, Weight::Regular, room);
         if (!S.edit_all)
@@ -2850,7 +2851,7 @@ void draw_toolbar(int hover)
         std::string address = tab ? tab->uri : "";
         const bool secure = address.rfind("https://", 0) == 0;
         if (address.empty())
-            c.text(ADDRESS_X + 28, cy + 8, "Search or type an address (Triangle)", 22, DIM);
+            c.text(ADDRESS_X + 28, cy + 8, i18n::tr("Search or type an address (Triangle)"), 22, DIM);
         else {
             if (secure)
                 c.fill_circle(ADDRESS_X + 30, cy, 6, rgb(0x81c995));
@@ -2863,7 +2864,7 @@ void draw_toolbar(int hover)
     int ex = ext_x0();
     if (!S.store_crx.empty()) {
         c.fill_round_rect(ex, cy - 22, STORE_W, 44, 22, hover == 500 ? rgb(0xaecbfa) : ACCENT);
-        c.text_centered(ex + STORE_W / 2, cy + 8, "Add to OrbisWeb", 21, rgb(0x0b1a33), Weight::Bold);
+        c.text_centered(ex + STORE_W / 2, cy + 8, i18n::tr("Add to OrbisWeb"), 21, rgb(0x0b1a33), Weight::Bold);
         ex += STORE_W + 10;
     }
     for (size_t i = 0; i < S.ext_buttons.size(); i++) {
@@ -2916,10 +2917,10 @@ void draw_menu()
             c.fill_round_rect(10, y, MENU_W - 20, MENU_ROW - 6, 10, HOVER);
         const Tab *page = active_tab();
         const bool marked = i == M_BOOKMARK && page && pages::bookmarked(page->uri);
-        c.text(32, y + 34, marked ? "Remove bookmark" : MENU_ITEMS[i], 23, TEXT);
+        c.text(32, y + 34, i18n::tr(marked ? "Remove bookmark" : MENU_ITEMS[i]), 23, TEXT);
         std::string value;
         if (i == M_FULLSCREEN)
-            value = S.fullscreen ? "On" : "Off";
+            value = i18n::tr(S.fullscreen ? "On" : "Off");
         else if (marked)
             value = "\xe2\x98\x85";   // (a star: this page is bookmarked)
         if (!value.empty())
@@ -2938,11 +2939,11 @@ void draw_extensions()
     const int rows = std::max<int>(1, static_cast<int>(list.size()));
     Canvas c(EXT_LIST_W, 200 + std::min(rows, 9) * EXT_ROW);
     c.fill_rect(0, 0, c.width(), c.height(), rgb(0x2b2c30));
-    c.text(32, 54, "Extensions", 30, TEXT, Weight::Bold);
-    c.text(32, 92, "Chrome, Opera and Firefox extensions: open a store's page and press Add to OrbisWeb, or open a .crx, .nex,", 19, DIM);
-    c.text(32, 118, ".xpi or .zip in Files. Cross: on/off   Square: remove   Triangle: options   Circle: close", 19, DIM);
+    c.text(32, 54, i18n::tr("Extensions"), 30, TEXT, Weight::Bold);
+    c.text(32, 92, i18n::tr("Chrome, Opera and Firefox extensions: open a store's page and press Add to OrbisWeb, or open a .crx, .nex,"), 19, DIM);
+    c.text(32, 118, i18n::tr(".xpi or .zip in Files. Cross: on/off   Square: remove   Triangle: options   Circle: close"), 19, DIM);
     if (list.empty())
-        c.text(32, 180, "None installed yet.", 22, DIM);
+        c.text(32, 180, i18n::tr("None installed yet."), 22, DIM);
     int y = 150;
     S.ext_index = std::clamp(S.ext_index, 0, std::max(0, static_cast<int>(list.size()) - 1));
     for (size_t i = 0; i < list.size() && i < 9; i++) {
@@ -2952,7 +2953,7 @@ void draw_extensions()
         c.text(40, y + 30, e.name + "  " + e.version, 22, TEXT, Weight::Bold, 700);
         c.text(40, y + 56, e.description.empty() ? e.id : e.description, 17, DIM, Weight::Regular, 780);
         c.fill_round_rect(EXT_LIST_W - 150, y + 18, 100, 34, 17, e.enabled ? ACCENT : rgb(0x5f6368));
-        c.text_centered(EXT_LIST_W - 100, y + 42, e.enabled ? "On" : "Off", 19, e.enabled ? rgb(0x0b1a33) : TEXT, Weight::Bold);
+        c.text_centered(EXT_LIST_W - 100, y + 42, i18n::tr(e.enabled ? "On" : "Off"), 19, e.enabled ? rgb(0x0b1a33) : TEXT, Weight::Bold);
         y += EXT_ROW;
     }
     copy_canvas(c, (W - c.width()) / 2, TOOLBAR_H + 40);
@@ -3034,8 +3035,8 @@ void draw_addresses()
             c.fill_round_rect(8, y, w - 16, ADDR_ROW - 4, 10, HOVER);
         const int ty = y + ADDR_ROW / 2 + 7;
         if (addresses_with_keyboard_row() && i == 0) {
-            c.text(28, ty, "Search or type an address", 21, TEXT, Weight::Bold);
-            c.text(w - 40 - c.text_width("Triangle", 18), ty, "Triangle", 18, DIM);
+            c.text(28, ty, i18n::tr("Search or type an address"), 21, TEXT, Weight::Bold);
+            c.text(w - 40 - c.text_width(i18n::tr("Triangle"), 18), ty, i18n::tr("Triangle"), 18, DIM);
             continue;
         }
         const pages::Suggestion &s = S.addr_list[static_cast<size_t>(i - (addresses_with_keyboard_row() ? 1 : 0))];
@@ -3888,7 +3889,7 @@ void restart()
     const int result = wisp_load_exec("/app0/eboot.bin", nullptr);
     run_state("running");
     wisp_log("restart refused (%#x)", static_cast<unsigned>(result));
-    toast("OrbisWeb could not restart itself: choose Leave OrbisWeb and start it again");
+    toast(i18n::tr("OrbisWeb could not restart itself: choose Leave OrbisWeb and start it again"));
 }
 
 void open_address_keyboard()
@@ -4009,11 +4010,11 @@ void apply_setting(const std::string &key)
 void webgpu_test_restart()
 {
     if (!WISP_HAVE_DAWN) {
-        toast("This build of OrbisWeb has no WebGPU test");
+        toast(i18n::tr("This build of OrbisWeb has no WebGPU test"));
         return;
     }
     if (wisp_rendering() == WispRendering::Cpu) {
-        toast("The WebGPU test needs the GPU: Settings > Drawing: CPU + GPU or GPU first");
+        toast(i18n::tr("The WebGPU test needs the GPU: Settings > Drawing: CPU + GPU or GPU first"));
         return;
     }
     wisp_setting_set("webgpu_selftest", "1");
@@ -4042,7 +4043,7 @@ void menu_choose(int item)
         // the page on show into the bookmarks, or out when it is in them (v00.32)
         const std::string uri = tab ? tab->uri : std::string();
         if (uri.rfind("http://", 0) != 0 && uri.rfind("https://", 0) != 0 && uri.rfind("file://", 0) != 0) {
-            toast("Only a web page can be bookmarked");
+            toast(i18n::tr("Only a web page can be bookmarked"));
             break;
         }
         const bool added = pages::toggle_bookmark(uri, tab->title);
@@ -4630,8 +4631,9 @@ void setup_webkit()
     // OrbisWeb's own pages (orbisweb://about; wisp://about from v00.24's sessions and bookmarks)
     webkit_web_context_register_uri_scheme(S.context, "orbisweb", serve_wisp_page, nullptr, nullptr);
     webkit_web_context_register_uri_scheme(S.context, "wisp", serve_wisp_page, nullptr, nullptr);
-    const char *const languages[] = { "en-US", "en", nullptr };
-    webkit_web_context_set_preferred_languages(S.context, languages);
+    const char *const english[] = { "en-US", "en", nullptr };
+    const char *const portuguese[] = { "pt-BR", "pt", "en-US", "en", nullptr };
+    webkit_web_context_set_preferred_languages(S.context, i18n::portuguese() ? portuguese : english);
 
     // the last run's automatic fallbacks (GPU drawing, the JIT, the concurrent collector) back to their
     // defaults before anything reads them
@@ -4885,12 +4887,12 @@ void open_local_file(const std::string &path)
         if (has(".crx") || has(".nex") || has(".xpi") || has(".zip")) {
             const std::string error = ext::install(path);
             if (error.empty()) {
-                toast("Extension installed: see OPTIONS > Extensions");
+                toast(i18n::tr("Extension installed: see OPTIONS > Extensions"));
                 S.ext_buttons_dirty = S.toolbar_dirty = true;
                 return;
             }
             if (!has(".zip")) {
-                toast("The extension could not be installed: " + error);
+                toast(std::string(i18n::tr("The extension could not be installed: ")) + error);
                 return;
             }
         }
