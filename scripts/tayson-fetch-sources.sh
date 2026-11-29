@@ -23,7 +23,7 @@ fetch() {
   else
     echo "UNPINNED_DIGEST $name"
   fi
-  (cd "$src"; sha256sum "$name") >> "$logs/source-sha256.txt"
+  (cd "$src"; sha256sum "$name") | tee -a "$logs/source-sha256.txt"
 }
 : > "$logs/source-sha256.txt"
 fetch wpewebkit-2.54.2.tar.xz https://wpewebkit.org/releases/wpewebkit-2.54.2.tar.xz f3284e19e47fcb5ac8c63c2e1c113dbd65b2423eb8a545f5b345707829004f56
@@ -68,5 +68,5 @@ fetch fontconfig-2.16.0.tar.xz https://www.freedesktop.org/software/fontconfig/r
 fetch libjpeg-turbo-3.1.0.tar.gz https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.1.0/libjpeg-turbo-3.1.0.tar.gz
 fetch libwebp-1.5.0.tar.gz https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.5.0.tar.gz
 fetch libxkbcommon-1.10.0.tar.gz https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbcommon-1.10.0.tar.gz
-fetch libepoxy-1.5.10.tar.gz https://github.com/anholt/libepoxy/releases/download/1.5.10/libepoxy-1.5.10.tar.gz
+fetch libepoxy-1.5.10.tar.gz https://github.com/anholt/libepoxy/archive/refs/tags/1.5.10.tar.gz
 echo DEPENDENCY_ARCHIVES_READY
