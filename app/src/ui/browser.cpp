@@ -2478,7 +2478,7 @@ void on_download_finished(WebKitDownload *download, gpointer)
         d->done = true;
         if (d->install) {
             const std::string error = ext::install(d->path);
-            toast(error.empty() ? "Extension installed: see OPTIONS > Extensions" : "The extension could not be installed: " + error);
+            toast(error.empty() ? i18n::tr("Extension installed: see OPTIONS > Extensions") : std::string(i18n::tr("The extension could not be installed: ")) + error);
             S.ext_buttons_dirty = S.toolbar_dirty = true;
         } else {
             toast("Downloaded " + d->name + " (OPTIONS > Files)");
@@ -2496,7 +2496,7 @@ void add_from_store()
     if (download) {
         g_object_set_data(G_OBJECT(download), "wisp-install", GINT_TO_POINTER(1));
         g_object_unref(download);
-        toast("Getting the extension...");
+        toast(i18n::tr("Getting the extension..."));
     }
 }
 
@@ -2841,7 +2841,7 @@ void draw_toolbar(int hover)
         if (S.edit_all && !shown.empty())
             c.fill_rect(tx - 2, cy - 17, std::min(room, c.text_width(shown, 22)) + 4, 34, rgb(0x3b5ea8));
         if (shown.empty() && S.edit_all)
-            c.text(tx, cy + 8, "Search or type an address", 22, DIM);
+            c.text(tx, cy + 8, i18n::tr("Search or type an address"), 22, DIM);
         else
             c.text(tx, cy + 8, shown, 22, TEXT, Weight::Regular, room);
         if (!S.edit_all)
@@ -2851,7 +2851,7 @@ void draw_toolbar(int hover)
         std::string address = tab ? tab->uri : "";
         const bool secure = address.rfind("https://", 0) == 0;
         if (address.empty())
-            c.text(ADDRESS_X + 28, cy + 8, "Search or type an address (Triangle)", 22, DIM);
+            c.text(ADDRESS_X + 28, cy + 8, i18n::tr("Search or type an address (Triangle)"), 22, DIM);
         else {
             if (secure)
                 c.fill_circle(ADDRESS_X + 30, cy, 6, rgb(0x81c995));
@@ -2864,7 +2864,7 @@ void draw_toolbar(int hover)
     int ex = ext_x0();
     if (!S.store_crx.empty()) {
         c.fill_round_rect(ex, cy - 22, STORE_W, 44, 22, hover == 500 ? rgb(0xaecbfa) : ACCENT);
-        c.text_centered(ex + STORE_W / 2, cy + 8, "Add to OrbisWeb", 21, rgb(0x0b1a33), Weight::Bold);
+        c.text_centered(ex + STORE_W / 2, cy + 8, i18n::tr("Add to OrbisWeb"), 21, rgb(0x0b1a33), Weight::Bold);
         ex += STORE_W + 10;
     }
     for (size_t i = 0; i < S.ext_buttons.size(); i++) {
@@ -4631,8 +4631,9 @@ void setup_webkit()
     // OrbisWeb's own pages (orbisweb://about; wisp://about from v00.24's sessions and bookmarks)
     webkit_web_context_register_uri_scheme(S.context, "orbisweb", serve_wisp_page, nullptr, nullptr);
     webkit_web_context_register_uri_scheme(S.context, "wisp", serve_wisp_page, nullptr, nullptr);
-    const char *const languages[] = { "en-US", "en", nullptr };
-    webkit_web_context_set_preferred_languages(S.context, languages);
+    const char *const english[] = { "en-US", "en", nullptr };
+    const char *const portuguese[] = { "pt-BR", "pt", "en-US", "en", nullptr };
+    webkit_web_context_set_preferred_languages(S.context, i18n::portuguese() ? portuguese : english);
 
     // the last run's automatic fallbacks (GPU drawing, the JIT, the concurrent collector) back to their
     // defaults before anything reads them
@@ -4886,12 +4887,12 @@ void open_local_file(const std::string &path)
         if (has(".crx") || has(".nex") || has(".xpi") || has(".zip")) {
             const std::string error = ext::install(path);
             if (error.empty()) {
-                toast("Extension installed: see OPTIONS > Extensions");
+                toast(i18n::tr("Extension installed: see OPTIONS > Extensions"));
                 S.ext_buttons_dirty = S.toolbar_dirty = true;
                 return;
             }
             if (!has(".zip")) {
-                toast("The extension could not be installed: " + error);
+                toast(std::string(i18n::tr("The extension could not be installed: ")) + error);
                 return;
             }
         }
