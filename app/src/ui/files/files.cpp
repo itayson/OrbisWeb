@@ -1503,7 +1503,7 @@ void paste_into(const std::string &folder) {
     if (S.clipboard.paths.empty() || folder.empty())
         return;
     if (folder == RECYCLE) {
-        toast("Delete moves things to the Recycle Bin");
+        toast(i18n::tr("Delete moves things to the Recycle Bin"));
         return;
     }
     if (read_only(folder)) {
@@ -1920,7 +1920,7 @@ void files_command(const std::string &cmd, int row = -1) {
         if (place)
             return;
         if (S.path == RECYCLE && cmd != "delete" && cmd != "delete-for-good") {
-            toast("In the Recycle Bin: Restore puts things back, Delete deletes them for good");
+            toast(i18n::tr("In the Recycle Bin: Restore puts things back, Delete deletes them for good"));
             return;
         }
         if (ro && cmd != "copy") {
@@ -1971,7 +1971,7 @@ void files_command(const std::string &cmd, int row = -1) {
         for (const Entry &x : bin_entries())
             list.push_back(x.path);
         if (list.empty())
-            toast("The Recycle Bin is empty");
+            toast(i18n::tr("The Recycle Bin is empty"));
         else
             ask_delete_binned(list, true);
     } else if (cmd == "select-none") {
@@ -1992,7 +1992,7 @@ void files_command(const std::string &cmd, int row = -1) {
             return;
         const std::string dir = folder_of(file);
         if (read_only(dir)) {
-            toast("The app's own files can't change: copy the archive somewhere else first");
+            toast(i18n::tr("The app's own files can't change: copy the archive somewhere else first"));
             return;
         }
         ArchiveJob job;
@@ -2011,7 +2011,7 @@ void files_command(const std::string &cmd, int row = -1) {
         if (!in_archive(S.path, file, inside))
             return;
         if (read_only(folder_of(file))) {
-            toast("The app's own files can't change: copy what you chose somewhere else");
+            toast(i18n::tr("The app's own files can't change: copy what you chose somewhere else"));
             return;
         }
         extract_entries(subject(row), folder_of(file));
