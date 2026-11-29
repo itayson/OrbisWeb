@@ -12,16 +12,11 @@ fetch() {
   fi
   if [ -n "$sha" ]; then
     (cd "$src"; printf '%s  %s\n' "$sha" "$name" | sha256sum -c -)
-  elif [ -f "$root/scripts/tayson-sources.sha256" ]; then
+  else
     local locked
     locked="$(awk -v f="$name" '$2==f{print $1}' "$root/scripts/tayson-sources.sha256")"
-    if [ -n "$locked" ]; then
-      (cd "$src"; printf '%s  %s\n' "$locked" "$name" | sha256sum -c -)
-    else
-      echo "UNPINNED_DIGEST $name"
-    fi
-  else
-    echo "UNPINNED_DIGEST $name"
+    [[ "$locked" =~ ^[0-9a-f]{64}$ ]] || { echo "Missing source digest: $name" >&2; exit 1; }
+    (cd "$src"; printf '%s  %s\n' "$locked" "$name" | sha256sum -c -)
   fi
   (cd "$src"; sha256sum "$name") | tee -a "$logs/source-sha256.txt"
 }
