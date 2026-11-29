@@ -239,7 +239,8 @@ const std::vector<Entry> &entries()
         {"General", "home", "Home page", "What a new tab and Home open", Kind::Text, "https://www.google.com", {}, Applies::Now},
         {"General", "search", "Search engine", "Words typed in the address bar search here", Kind::Choice, "https://www.google.com/search?q=",
          {{"https://www.google.com/search?q=", "Google"}, {"https://duckduckgo.com/?q=", "DuckDuckGo"}, {"https://www.bing.com/search?q=", "Bing"},
-          {"https://search.brave.com/search?q=", "Brave"}, {"https://www.startpage.com/do/search?q=", "Startpage"}}, Applies::Now},
+          {"https://search.brave.com/search?q=", "Brave"}, {"https://www.startpage.com/do/search?q=", "Startpage"},
+          {"https://www.ecosia.org/search?q=", "Ecosia"}, {"https://pt.wikipedia.org/w/index.php?search=", "Wikipédia (pt-BR)"}}, Applies::Now},
 
         {"Privacy", "cookies", "Cookies", "What cookies sites may keep (the Cookies page lists them)", Kind::Choice, "no_third_party",
          {{"always", "Allow all"}, {"no_third_party", "Block third-party"}, {"never", "Block all"}}, Applies::Now},
