@@ -1,6 +1,7 @@
 // Wisp Player (ui/player/player.h): FFmpeg on a decoding thread, the PS4's audio out on another, the
 // pictures painted into the browser's screen picture by the UI thread.
 #include "player.h"
+#include "../i18n.h"
 
 #include "../../common/wisp.h"
 #include "../shell/ps4_canvas.h"
@@ -2289,7 +2290,7 @@ void draw_menu(uint32_t *bgra, int stride, int x0, int y0, int area_w, int area_
             } else if (it.kind == Item::Radio && it.on) {
                 c.fill_circle(26, top + MENU_ROW_H / 2.0f, 6, MENU_ACCENT);
             }
-            c.text(48, base, it.label, 21, text, Weight::Regular, l.w - 48 - 40);
+            c.text(48, base, i18n::tr(it.label.c_str()), 21, text, Weight::Regular, l.w - 48 - 40);
             if (!it.hint.empty()) {
                 const int hw = c.text_width(it.hint, 18);
                 c.text(l.w - hw - (it.kind == Item::Sub ? 40 : 18), base - 1, it.hint, 18, MENU_DIM);
@@ -2590,7 +2591,7 @@ void draw_picker(uint32_t *bgra, int stride, int x0, int y0, int area_w, int are
     K.y = (area_h - K.h) / 2;
     Canvas c(K.w, K.h);
     c.fill_round_rect(0, 0, K.w, K.h, 16, rgb(0x232427, 250));
-    c.text(32, 52, K.title, 25, MENU_TEXT, Weight::Bold, K.w - 64);
+    c.text(32, 52, i18n::tr(K.title.c_str()), 25, MENU_TEXT, Weight::Bold, K.w - 64);
     const std::string where = K.folder.empty() ? "Places" : K.in_archive ? K.folder + " (an archive)" : K.folder;
     c.text(32, 90, where, 19, MENU_DIM, Weight::Regular, K.w - 64);
     K.list_y = 112;
@@ -2623,7 +2624,7 @@ void draw_picker(uint32_t *bgra, int stride, int x0, int y0, int area_w, int are
                 for (int k = 0; k < 4; k++)
                     c.fill_rect(46, top + 13 + k * 6, 4, 3, rgb(0x232427));
         }
-        c.text(76, top + PICK_ROW_H / 2 + 8, e.up ? "Up a folder" : e.name, 21, MENU_TEXT, Weight::Regular, K.w - 76 - 170);
+        c.text(76, top + PICK_ROW_H / 2 + 8, e.up ? i18n::tr("Up a folder") : e.name, 21, MENU_TEXT, Weight::Regular, K.w - 76 - 170);
         if (e.size > 0) {
             char size[32];
             if (e.size >= (1 << 20))
@@ -2634,8 +2635,8 @@ void draw_picker(uint32_t *bgra, int stride, int x0, int y0, int area_w, int are
         }
     }
     if (K.entries.empty() || (K.entries.size() == 1 && K.entries[0].up))
-        c.text(76, K.list_y + PICK_ROW_H + 30, K.subtitles ? "No subtitles files here." : "No video or music files here.", 20, MENU_DIM);
-    c.text(32, K.h - 20, "Cross: open   Circle: up a folder   Square: close   (Places: Circle at the top)", 18, MENU_DIM, Weight::Regular, K.w - 64);
+        c.text(76, K.list_y + PICK_ROW_H + 30, i18n::tr(K.subtitles ? "No subtitles files here." : "No video or music files here."), 20, MENU_DIM);
+    c.text(32, K.h - 20, i18n::tr("Cross: open   Circle: up a folder   Square: close   (Places: Circle at the top)"), 18, MENU_DIM, Weight::Regular, K.w - 64);
     put_canvas(bgra, stride, c, x0 + K.x, y0 + K.y, 255);
 }
 
@@ -2863,7 +2864,7 @@ bool open(const std::string &file)
             pthread_join(decode_thread, nullptr);
         P.visible = false;
         if (H.toast)
-            H.toast("The player could not start");
+            H.toast(i18n::tr("The player could not start"));
         return false;
     }
     threads_up = true;
