@@ -1,0 +1,52 @@
+name: TaySon hosted PS4 SDK
+on:
+  push:
+    branches: ['tayson/1.01-dev']
+    paths:
+      - 'scripts/tayson-bootstrap-sdk.sh'
+      - '.github/workflows/tayson-hosted-sdk.yml'
+      - 'patches/ps4-kit/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/tayson-bootstrap-sdk.sh'
+      - '.github/workflows/tayson-hosted-sdk.yml'
+      - 'patches/ps4-kit/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hosted-sdk-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  bootstrap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PACBREW_SHA256: ${{ vars.PACBREW_SHA256 }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config python3-venv xz-utils curl git make gcc g++ gpg
+          if ! command -v clang-21 >/dev/null; then
+            curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key -o /tmp/llvm-key.asc
+            test "$(gpg --show-keys --with-colons /tmp/llvm-key.asc | awk -F: '$1=="fpr"{print $10;exit}')" = 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
+            gpg --dearmor < /tmp/llvm-key.asc | sudo tee /usr/share/keyrings/llvm-archive.gpg >/dev/null
+            echo 'deb [signed-by=/usr/share/keyrings/llvm-archive.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-21 main' | sudo tee /etc/apt/sources.list.d/llvm21.list
+            sudo apt-get update
+            sudo apt-get install -y clang-21 lld-21 llvm-21
+          fi
+          clang-21 --version
+          df -h
+      - name: Bootstrap pinned SDK and compile libc++
+        run: bash scripts/tayson-bootstrap-sdk.sh
+      - name: Collect SDK evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdk-bootstrap-logs
+          path: ~/ps4kit-build/logs/
+          if-no-files-found: warn
+          retention-days: 2
