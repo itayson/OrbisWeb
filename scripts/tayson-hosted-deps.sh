@@ -22,6 +22,27 @@ for d in EGL KHR GLES2 GLES3 GL; do test -d "$mesa/include/$d"; done
 echo MESA_BASE_HEADERS_READY
 python3 -m venv "$PSB/mesa-venv"
 "$PSB/mesa-venv/bin/pip" install 'meson==1.9.2' 'mako==1.3.10' 'PyYAML==6.0.2' 'packaging==25.0'
+# Build TLS for the PS4 target; the historical PacBrew portlibs contain no OpenSSL.
+source "$root/scripts/env.sh"
+if [ ! -s "$PS4_SYSROOT/lib/libssl.a" ] || [ ! -s "$PS4_SYSROOT/lib/libcrypto.a" ]; then
+  sslver=3.5.0
+  sslarchive="$WB/src/openssl-$sslver.tar.gz"
+  curl --fail --location --retry 3 -o "$sslarchive.part" "https://github.com/openssl/openssl/releases/download/openssl-$sslver/openssl-$sslver.tar.gz"
+  mv "$sslarchive.part" "$sslarchive"
+  # Same OpenSSL source and digest as upstream scripts/build-aria2.sh.
+  printf '%s  %s\n' 344d0a79f1a9b08029b0744e2cc401a43f9c90acd1044d09a530b4885a8e9fc0 "$sslarchive" | sha256sum -c -
+  sslbuild="$WB/build/openssl-ps4"
+  mkdir -p "$sslbuild"
+  tar -xf "$sslarchive" -C "$sslbuild" --strip-components=1
+  (
+    cd "$sslbuild"
+    env -u CPPFLAGS -u LDFLAGS -u LIBS CC="clang-$CLANG_VER" AR="llvm-ar-$CLANG_VER" RANLIB="llvm-ranlib-$CLANG_VER" CFLAGS="$WISP_CFLAGS" \
+      perl Configure BSD-x86_64 no-shared no-module no-dso no-async no-tests no-docs \
+      --prefix="$PS4_SYSROOT" --libdir=lib --openssldir=/data/Wisp/ssl
+    make -j"$WISP_JOBS" build_libs
+    make install_dev
+  ) 2>&1 | tee "$WB/logs/openssl-ps4.log"
+fi
 # No host lib substitutions: inventory the actual target sysroot.
 for l in libz.a libpng.a libssl.a libcrypto.a; do
   if [ ! -s "$PSB/sysroot/lib/$l" ]; then
