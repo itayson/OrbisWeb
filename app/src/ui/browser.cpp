@@ -19,6 +19,7 @@
 // A page that reads gamepads (v00.30) gets the controller as a PC browser's standard gamepad: then the
 // controller drives none of the above until the touch pad's button is held a second (gamepad_frame).
 #include "browser.h"
+#include "i18n.h"
 
 #include "../common/wisp.h"
 #include "cursor.h"
@@ -2916,10 +2917,10 @@ void draw_menu()
             c.fill_round_rect(10, y, MENU_W - 20, MENU_ROW - 6, 10, HOVER);
         const Tab *page = active_tab();
         const bool marked = i == M_BOOKMARK && page && pages::bookmarked(page->uri);
-        c.text(32, y + 34, marked ? "Remove bookmark" : MENU_ITEMS[i], 23, TEXT);
+        c.text(32, y + 34, i18n::tr(marked ? "Remove bookmark" : MENU_ITEMS[i]), 23, TEXT);
         std::string value;
         if (i == M_FULLSCREEN)
-            value = S.fullscreen ? "On" : "Off";
+            value = i18n::tr(S.fullscreen ? "On" : "Off");
         else if (marked)
             value = "\xe2\x98\x85";   // (a star: this page is bookmarked)
         if (!value.empty())
@@ -2938,11 +2939,11 @@ void draw_extensions()
     const int rows = std::max<int>(1, static_cast<int>(list.size()));
     Canvas c(EXT_LIST_W, 200 + std::min(rows, 9) * EXT_ROW);
     c.fill_rect(0, 0, c.width(), c.height(), rgb(0x2b2c30));
-    c.text(32, 54, "Extensions", 30, TEXT, Weight::Bold);
-    c.text(32, 92, "Chrome, Opera and Firefox extensions: open a store's page and press Add to OrbisWeb, or open a .crx, .nex,", 19, DIM);
-    c.text(32, 118, ".xpi or .zip in Files. Cross: on/off   Square: remove   Triangle: options   Circle: close", 19, DIM);
+    c.text(32, 54, i18n::tr("Extensions"), 30, TEXT, Weight::Bold);
+    c.text(32, 92, i18n::tr("Chrome, Opera and Firefox extensions: open a store's page and press Add to OrbisWeb, or open a .crx, .nex,"), 19, DIM);
+    c.text(32, 118, i18n::tr(".xpi or .zip in Files. Cross: on/off   Square: remove   Triangle: options   Circle: close"), 19, DIM);
     if (list.empty())
-        c.text(32, 180, "None installed yet.", 22, DIM);
+        c.text(32, 180, i18n::tr("None installed yet."), 22, DIM);
     int y = 150;
     S.ext_index = std::clamp(S.ext_index, 0, std::max(0, static_cast<int>(list.size()) - 1));
     for (size_t i = 0; i < list.size() && i < 9; i++) {
@@ -2952,7 +2953,7 @@ void draw_extensions()
         c.text(40, y + 30, e.name + "  " + e.version, 22, TEXT, Weight::Bold, 700);
         c.text(40, y + 56, e.description.empty() ? e.id : e.description, 17, DIM, Weight::Regular, 780);
         c.fill_round_rect(EXT_LIST_W - 150, y + 18, 100, 34, 17, e.enabled ? ACCENT : rgb(0x5f6368));
-        c.text_centered(EXT_LIST_W - 100, y + 42, e.enabled ? "On" : "Off", 19, e.enabled ? rgb(0x0b1a33) : TEXT, Weight::Bold);
+        c.text_centered(EXT_LIST_W - 100, y + 42, i18n::tr(e.enabled ? "On" : "Off"), 19, e.enabled ? rgb(0x0b1a33) : TEXT, Weight::Bold);
         y += EXT_ROW;
     }
     copy_canvas(c, (W - c.width()) / 2, TOOLBAR_H + 40);
@@ -3034,8 +3035,8 @@ void draw_addresses()
             c.fill_round_rect(8, y, w - 16, ADDR_ROW - 4, 10, HOVER);
         const int ty = y + ADDR_ROW / 2 + 7;
         if (addresses_with_keyboard_row() && i == 0) {
-            c.text(28, ty, "Search or type an address", 21, TEXT, Weight::Bold);
-            c.text(w - 40 - c.text_width("Triangle", 18), ty, "Triangle", 18, DIM);
+            c.text(28, ty, i18n::tr("Search or type an address"), 21, TEXT, Weight::Bold);
+            c.text(w - 40 - c.text_width(i18n::tr("Triangle"), 18), ty, i18n::tr("Triangle"), 18, DIM);
             continue;
         }
         const pages::Suggestion &s = S.addr_list[static_cast<size_t>(i - (addresses_with_keyboard_row() ? 1 : 0))];
